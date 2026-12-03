@@ -2,6 +2,14 @@
 
 本檔案改為維護近階段的重要變更與產品方向，不再保留完整歷史流水帳。較舊的大型升級請參考 `docs/` 下專門文檔。
 
+## 2026-12
+
+### 🤖 專家工具新增「CBDB AIO Agent」入口
+- 側邊欄「專家工具」的**第一項**，也是點開「專家工具」直接進入的頁面（原本進入 SQL 查詢練習場）。入口頁 `/app/aio-agent`（`app.aio-agent.index`）說明這是外部、帳號不互通的服務，按鈕在同一分頁跳轉到 AIO Agent（`rel="noopener noreferrer"`）。
+- 需登入且帳號已啟用（後端 403，與「專家工具」整組的側邊欄閘門一致）。
+- 跳轉網址由 `config('services.cbdb_aio_agent.url')` 提供，`.env` 可用 `CBDB_AIO_AGENT_URL` 覆寫，未設或空值時用預設 `https://54-249-85-91.sslip.io/`。只放行 http／https 絕對網址，其他值（`javascript:`、相對路徑等）頁面顯示「尚未設定」、不渲染連結。**改了 `.env` 之後要重跑 `config:cache`。**
+- 計畫：`docs/CBDB_AIO_AGENT_ENTRY_PLAN.md`；測試 `AioAgentPageTest`、`NavigationSchemaTest`、`Pages/AioAgent/Index.test.tsx`。
+
 ## 2026-11
 
 ### 🔗 v2 API 開放 `ENTRY_CODE_TYPE_REL`（入仕途徑↔類型關聯）的新增、刪除與讀回

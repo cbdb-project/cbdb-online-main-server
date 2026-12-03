@@ -57,6 +57,21 @@ class NavigationSchemaTest extends TestCase {
         $this->assertContains('wiki-maintenance', $this->collectKeys($tree));
     }
 
+    /**
+     * CBDB AIO Agent 是「專家工具」的第一項，也是點開「專家工具」直接進入的頁面
+     * （docs/CBDB_AIO_AGENT_ENTRY_PLAN.md D-5）。
+     */
+    public function test_aio_agent_is_the_first_expert_tool_and_the_expert_landing_page(): void {
+        $user = User::factory()->create(['is_active' => User::STATUS_ACTIVE, 'is_admin' => User::ROLE_REGULAR]);
+        $expert = collect(Navigation::tree($user))->firstWhere('key', 'expert');
+
+        $this->assertNotNull($expert);
+        $this->assertSame('aio-agent', $expert['children'][0]['key'] ?? null);
+        $this->assertSame(route('app.aio-agent.index'), $expert['children'][0]['href']);
+        $this->assertSame(route('app.aio-agent.index'), $expert['href']);
+        $this->assertSame(__('nav.cbdb_aio_agent'), $expert['children'][0]['label']);
+    }
+
     public function test_super_admin_sees_all_sections(): void {
         $user = User::factory()->create(['is_active' => User::STATUS_ACTIVE, 'is_admin' => User::ROLE_SUPER_ADMIN]);
         $allKeys = $this->collectKeys(Navigation::tree($user));

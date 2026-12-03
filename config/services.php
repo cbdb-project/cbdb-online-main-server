@@ -48,4 +48,12 @@ return [
         'model' => env('GEMINI_MODEL_1'),
     ],
 
+    // 專家工具「CBDB AIO Agent」入口頁的跳轉目標（外部獨立部署的服務）。
+    // 只接受 http／https 絕對網址；其他值在 AioAgentController 會被視為未設定。
+    // 見 docs/CBDB_AIO_AGENT_ENTRY_PLAN.md D-3。
+    'cbdb_aio_agent' => [
+        // 用 `?:` 而非 env() 的第二參數：`CBDB_AIO_AGENT_URL=`（空值）也退回預設網址，不會讓入口頁變成「尚未設定」。
+        'url' => env('CBDB_AIO_AGENT_URL') ?: 'https://54-249-85-91.sslip.io/',
+    ],
+
 ];

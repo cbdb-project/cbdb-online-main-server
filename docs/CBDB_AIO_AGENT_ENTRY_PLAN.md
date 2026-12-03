@@ -1,6 +1,6 @@
 # 專家工具新增「CBDB AIO Agent」入口計畫
 
-> 狀態：**已實作（文檔審查與合併待辦）**
+> 狀態：**已合併（PR #1388）；部署後白屏事故修正中（見 §2）**
 > 分支：`feature/cbdb-aio-agent-expert-tool`
 > 關聯：`app/Support/Navigation.php`（側邊欄單一真源）、`tests/Feature/NavigationSchemaTest.php`
 
@@ -75,4 +75,53 @@ CBDB AIO Agent 是獨立部署的外部服務（目前位於 `https://54-249-85-
 - [x] commit → PR #1388 → CI 全綠
 - [x] Sourcery review：設定無效時寫 warning log（只記原因）、README 補說明；`AioAgentPageTest` 斷言 log 原因且不含網址
 - [x] review agent（無 critical／major；補強：`missing_host` 標為縱深防禦、log 斷言改為只看本功能的 warning、連 host 都不得出現在訊息）→ codex review（無 critical／major；補強：本次請求任何 warning 的訊息與 context 都不得含網址，已做變異驗證）
-- [ ] rebase merge
+- [x] rebase merge（PR #1388，2026-12-03）
+
+## 2. 事故：部署後全站白屏（2026-12-03）
+
+> 分支：`fix/exclude-test-files-from-page-bundle`
+
+**經過**：PR #1388 部署到 prod（`17347899`）後全站白屏。prod 已先回滾到 `23bd0434`
+（`git checkout` ＋ `./deploy.sh`），headless 瀏覽器確認登入頁恢復渲染。
+
+**根因**：`resources/js/inertia/app.tsx` 以
+`import.meta.glob('./Pages/**/*.tsx', { eager: true })` 收集頁面元件。本計畫新增的
+`Pages/AioAgent/Index.test.tsx` 符合這個 glob，因而被**打包進正式 bundle 並在載入時執行**；
+它頂層的 `vi.mock()` 在瀏覽器裡丟 `Vitest mocker was not initialized`，整個 app 掛不起來。
+（`Pages/` 下既有的測試是 `*.test.ts`，不符合 `*.tsx`，所以之前沒有踩到。）
+連帶把 vitest 本身也拉進 bundle：Caddy access log 記錄的主 bundle 傳輸量由 417 KB 增為 503 KB
+（修正後本機 `gzip -c` 量得 401 KB；兩者量法不同，只供量級參考）。
+
+**為什麼沒被擋下**：PHPUnit 只驗後端 props；vitest 在 Node 裡跑（`vi.mock` 合法）；
+CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關在瀏覽器裡執行正式 bundle**。
+
+**決議**：
+- **D-8 glob 排除測試檔**：`['./Pages/**/*.tsx', '!./Pages/**/*.test.tsx', '!./Pages/**/*.spec.tsx']`。
+  測試檔維持與元件同目錄的既有慣例，不搬家。
+- **D-9 build 期護欄**：`vite.config.js` 的 `forbidTestModulesInBundle()`，模組圖裡只要出現
+  `*.test.*`／`*.spec.*` 或 `node_modules/vitest`、`@vitest/*` 就讓 `vite build` 失敗；不論測試檔
+  從哪條 import 路徑混進來都有效。兩層：
+  - `buildEnd`（`this.getModuleIds()`）是主層。**必須在這裡擋**：Vite 在 `renderStart`
+    （早於 `generateBundle`）就清空 `public/build`，只在 `generateBundle` 擋的話，失敗時舊資產
+    已被刪掉，prod 會從白屏變成 manifest 不存在的 500（review agent 發現）。
+  - `generateBundle`（各 chunk 的 `moduleIds`）是第二層，看實際產出。
+  - **真正攔住壞 PR 的是 CI 的 `npm run prod`**；`deploy.sh`（`set -e`）在 prod 上 build 失敗時
+    會中止部署、舊資產保留，是最後一道。
+  - 涵蓋範圍只到測試檔本身與 vitest；`@testing-library/*`、`jsdom` 等測試函式庫只會經由
+    import 它們的測試檔間接被擋。
+
+### 環節 3：修正＋護欄
+- [x] `app.tsx` glob 排除測試檔（D-8）
+- [x] `vite.config.js` 新增 `forbidTestModulesInBundle()`（D-9）；變異驗證：
+      - 舊 glob ＋護欄：`npm run build` 失敗並列出被打包的模組，**`public/build/manifest.json` 與
+        14 個舊資產都還在**；
+      - 停用 `buildEnd` 只留 `generateBundle`：同樣失敗（第二層獨立有效）；
+      - 修 glob 後 build 通過，bundle 不含 vitest，`AioAgent/Index` 頁仍在 bundle 內
+- [x] vitest 130 綠（Node 24）；`tsc --noEmit` 錯誤數與 develop 相同（21 條既有，無新增）
+- [x] review agent（major：檢查原本只在 `generateBundle`，失敗時 `public/build` 已被清空 ⇒
+      改以 `buildEnd` 為主層並更正三處「舊資產不會被覆蓋」的說法；minor：註明涵蓋範圍、
+      bundle 大小量法）→ 複審無 critical／major（補回 regex 的 `[\\/]`）
+- [x] codex review（無 critical／major；minor：護欄 `apply: 'build'` 不管 dev server——刻意如此，
+      dev 下由 glob 排除兜住）
+- [ ] commit → PR → CI → rebase merge
+- [ ] prod 切回 `develop` 並 `./deploy.sh`，headless 瀏覽器確認登入頁渲染、無 `Uncaught`

@@ -593,6 +593,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('inertia')
         ->name('app.query-playground.index');
 
+    // 專家工具「CBDB AIO Agent」入口頁（跳轉到外部服務；需登入且帳號已啟用，見 docs/CBDB_AIO_AGENT_ENTRY_PLAN.md）
+    Route::get('app/aio-agent', 'AioAgentController@appIndex')
+        ->middleware('inertia')
+        ->name('app.aio-agent.index');
+
     // AI 智能填充任官信息
     Route::post('api/ai/posting/extract', 'AiPostingAutofillController@extract')->name('ai.posting.extract');
 

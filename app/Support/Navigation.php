@@ -100,8 +100,15 @@ class Navigation {
             // 目前無頁面設定此 $page_title），保留以維持選單展開的完全一致。
             self::tree_('views', 'nav.views', 'fa fa-th-list', self::viewsChildren(), self::url('app.view.index', 'view.index'), null, ['地址層級檢視']),
 
-            // 專家工具（需活躍）
+            // 專家工具（需活躍）。CBDB AIO Agent 是第一項，也是點開「專家工具」直接進入的頁面
+            // （docs/CBDB_AIO_AGENT_ENTRY_PLAN.md D-5）；該路由不存在時父節點退回 Query Playground。
             self::tree_('expert', 'nav.expert_tools', 'fas fa-flask', [
+                self::item(
+                    'aio-agent',
+                    'nav.cbdb_aio_agent',
+                    'fas fa-robot',
+                    self::routeUrl('app.aio-agent.index')
+                ),
                 self::item(
                     'query-playground',
                     'nav.sql_query_playground',
@@ -116,7 +123,7 @@ class Navigation {
                     'fab fa-wikipedia-w',
                     self::routeUrl('app.external-db-link')
                 ),
-            ], self::routeUrl('app.query-playground.index'), fn () => $isActive),
+            ], self::routeUrl('app.aio-agent.index') ?? self::routeUrl('app.query-playground.index'), fn () => $isActive),
 
             // 暫不公開工具（需 superadmin）
             self::tree_('not-public', 'nav.not_public_tools', 'fas fa-lock', [

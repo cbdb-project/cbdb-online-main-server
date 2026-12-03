@@ -10,6 +10,10 @@
 - 跳轉網址由 `config('services.cbdb_aio_agent.url')` 提供，`.env` 可用 `CBDB_AIO_AGENT_URL` 覆寫，未設或空值時用預設 `https://54-249-85-91.sslip.io/`。只放行 http／https 絕對網址，其他值（`javascript:`、相對路徑等）頁面顯示「尚未設定」、不渲染連結，並寫一筆 warning log（只記原因、不記網址）。**改了 `.env` 之後要重跑 `config:cache`。**
 - 計畫：`docs/CBDB_AIO_AGENT_ENTRY_PLAN.md`；測試 `AioAgentPageTest`、`NavigationSchemaTest`、`Pages/AioAgent/Index.test.tsx`。
 
+### 🚑 修正：測試檔被打包進正式 bundle 導致全站白屏
+- 上一項部署後全站白屏（prod 已先回滾）。`app.tsx` 的頁面 eager glob `./Pages/**/*.tsx` 把 `Pages/AioAgent/Index.test.tsx` 一起打包，它頂層的 `vi.mock()` 在瀏覽器丟例外，app 掛不起來。
+- glob 改為排除 `*.test.tsx`／`*.spec.tsx`；`vite.config.js` 新增 build 期護欄 `forbidTestModulesInBundle()`：模組圖含測試檔或 vitest 時 `vite build` 直接失敗。CI 的 `npm run prod` 因此會擋下這類 PR；檢查在 Vite 清空 `public/build` 之前，所以 prod `deploy.sh` 萬一 build 失敗，舊資產仍在。經過與根因見 `docs/CBDB_AIO_AGENT_ENTRY_PLAN.md` §2。
+
 ## 2026-11
 
 ### 🔗 v2 API 開放 `ENTRY_CODE_TYPE_REL`（入仕途徑↔類型關聯）的新增、刪除與讀回

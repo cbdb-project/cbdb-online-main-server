@@ -234,6 +234,12 @@
   `public/cbdbapi/index.html`（靜態 API 說明頁，同樣 CDN Bootstrap 5.3）、
   `resources/views/maps/index.blade.php`（全螢幕地圖，CDN Leaflet）。
 - 修改 `resources/js/**` 後，提交前需重新編譯前端。
+- 🔴 **測試檔絕不能進正式 bundle**：`app.tsx` 以 eager `import.meta.glob` 收 `Pages/**/*.tsx`，
+  符合的檔案都會被打包**並在載入時執行**（2026-12-03 `Pages/AioAgent/Index.test.tsx` 的 `vi.mock()`
+  因此讓全站白屏）。glob 已排除 `*.test.tsx`／`*.spec.tsx`，`vite.config.js` 的
+  `forbidTestModulesInBundle()` 會讓夾帶測試檔或 vitest 的 `vite build` 失敗（CI 的 `npm run prod`
+  因此擋得下）——**不要拿掉這個 plugin，也不要把主檢查從 `buildEnd` 移到 `generateBundle`**
+  （後者執行時 Vite 已清空 `public/build`，失敗會連舊資產一起沒了）；新增 glob 時同樣要排除測試檔。
 - React 列表不要使用 index 當 key；若資料有複合主鍵，請使用穩定 `pk`。
 - **必填欄位 create／update 一致**：若某欄位在新增（create）為必填，編輯（update）也必須維持必填——驗證邏輯與 UI 必填標記兩邊都要有，不可只擋 create。否則使用者在 update 時清空該欄仍能儲存，導致原本填好的資料被靜默清空。（驗證放在 `save()` 進入 create／update 分支之前，即可同時涵蓋兩者與 direct／proposal 四條路徑。）
 - ~~頁面級內聯腳本要用 `onViteReady()` 包住 `#app` 內的事件綁定~~ **此規則已失效（環節 5b）**：

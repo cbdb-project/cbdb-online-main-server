@@ -11,7 +11,13 @@ installNumberInputWheelGuard();
 createInertiaApp({
     resolve: (name) => {
         // v3 的 resolve 必須回傳元件（v2 接受 unknown），所以替 glob 結果標上型別。
-        const pages = import.meta.glob<{ default: ResolvedComponent }>('./Pages/**/*.tsx', { eager: true });
+        // 必須排除測試檔：eager glob 會把匹配到的檔案全部打包並在載入時執行，
+        // `*.test.tsx` 頂層的 `vi.mock()` 在瀏覽器裡丟例外 ⇒ 全站白屏（2026-12-03 事故）。
+        // vite.config.js 的 forbidTestModulesInBundle() 會在 build 時兜底擋下。
+        const pages = import.meta.glob<{ default: ResolvedComponent }>(
+            ['./Pages/**/*.tsx', '!./Pages/**/*.test.tsx', '!./Pages/**/*.spec.tsx'],
+            { eager: true },
+        );
         return pages[`./Pages/${name}.tsx`];
     },
     setup({ el, App, props }) {

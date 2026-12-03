@@ -30,9 +30,13 @@ CBDB AIO Agent 是獨立部署的外部服務（目前位於 `https://54-249-85-
   都在 config 層退回預設（sslip.io 網址綁 IP，換主機時只改 `.env`，不需改碼）。
   - controller 只放行 `http`／`https` 且有 host 的絕對網址；其他值（`javascript:`、相對路徑、
     只含空白）一律視為未設定，傳 `null` 給前端，頁面顯示「尚未設定」且不渲染連結——
-    避免設定錯誤變成一條可執行腳本的連結。controller 的空值檢查是縱深防禦：經 `.env` 設空值時
-    在 config 層就已退回預設，不會走到這裡；只含空白的值（`CBDB_AIO_AGENT_URL="   "`）不是空字串，
-    不會退回預設，會顯示「尚未設定」。
+    避免設定錯誤變成一條可執行腳本的連結。
+  - 有設定值卻驗證失敗時寫一筆 `Log::warning`（只記失敗原因 `reason`，不記網址本身），頁面仍回
+    200——否則維運端看不到設定錯了（Sourcery review）。每次瀏覽都會寫一筆，直到設定修好為止；
+    頁面需登入且流量低，故不另做限流。
+  - controller 的空值檢查是縱深防禦：經 `.env` 設空值時在 config 層就已退回預設，不會走到這裡；
+    只含空白的值（`CBDB_AIO_AGENT_URL="   "`）不是空字串，不會退回預設，會顯示「尚未設定」。
+    `missing_host` 分支同為縱深防禦（`FILTER_VALIDATE_URL` 會先擋下沒有 host 的 http／https）。
   - 走 `config()` 而非直接 `env()`，prod 的 `config:cache` 下才讀得到。
 - **D-4 按鈕在同一分頁跳轉**（需求原文「點擊之後直接跳轉」），以 `<a href>` 實作（不用
   `window.location`，保留中鍵／右鍵另開分頁的能力）；加 `rel="noopener noreferrer"`，
@@ -63,9 +67,12 @@ CBDB AIO Agent 是獨立部署的外部服務（目前位於 `https://54-249-85-
 - [x] codex review（無 critical／major；補強：前端元件測試 `Pages/AioAgent/Index.test.tsx` 鎖住 `href`、`rel`、同分頁與未設定狀態）
 
 ### 環節 2：文檔
-- [x] `CHANGELOG.md`（2026-12）；`README.md` 沒有專家工具清單，不需更新
+- [x] `CHANGELOG.md`（2026-12）；`README.md` 後端模組段補一條專家工具說明（Sourcery review）
 - [x] review agent（無 critical／major；補強：Node 版本說明更正、D-3 兩層空值行為說清楚、只含空白值的例外、測試清單補齊）→ codex review（無任何 issue）
 
 ### 收尾
 - [x] 全套 `phpunit`（3553 綠、1 skip 為既有）、vitest（Node 24）
-- [ ] commit → PR → 等 CI → rebase merge
+- [x] commit → PR #1388 → CI 全綠
+- [x] Sourcery review：設定無效時寫 warning log（只記原因）、README 補說明；`AioAgentPageTest` 斷言 log 原因且不含網址
+- [x] review agent（無 critical／major；補強：`missing_host` 標為縱深防禦、log 斷言改為只看本功能的 warning、連 host 都不得出現在訊息）→ codex review（無 critical／major；補強：本次請求任何 warning 的訊息與 context 都不得含網址，已做變異驗證）
+- [ ] rebase merge

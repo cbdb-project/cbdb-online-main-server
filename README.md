@@ -128,6 +128,10 @@ php artisan cbdb:rebuild-person-change-index   # 部署後須跑一次：回填�
   - `app/Services/QueryPlaygroundService.php`
   - `app/Services/NaturalLanguageQueryService.php`
 - 複合主鍵定義：`app/Support/CompositePrimaryKey.php`
+- 側邊欄「專家工具」：第一項 **CBDB AIO Agent** 也是點開專家工具的預設頁（`/app/aio-agent`，
+  `app/Http/Controllers/AioAgentController.php`），按鈕跳轉到外部 AIO Agent 服務；網址由
+  `CBDB_AIO_AGENT_URL`（`config/services.php` 的 `cbdb_aio_agent.url`）設定，無效時寫 warning log。
+  其後依序為 SQL 查詢練習場、外部資料庫引用瀏覽器。見 [docs/CBDB_AIO_AGENT_ENTRY_PLAN.md](./docs/CBDB_AIO_AGENT_ENTRY_PLAN.md)。
 
 ### 重要規則
 - 複合主鍵表請使用 Query Builder，不要依賴 Eloquent 主鍵行為

@@ -80,7 +80,7 @@ Route::get('view/{key}', function (\Illuminate\Http\Request $request, string $ke
 // 圖磚路由**整個排除 `web` 群組**（session、cookie 加密、queued cookie、CSRF 的 XSRF-TOKEN、
 // locale、ShareErrorsFromSession、SubstituteBindings）：圖磚是公開、無狀態的靜態內容，不需要任何一項
 //（z/x/y 是純整數參數，沒有 model binding）。
-// 下游站（cbdb-qa-lab 的對話內地圖，`QA_CHGIS_TILE_ORIGIN`）會**跨站**直接載入這裡的圖磚；
+// 下游站（CBDB AIO Agent 的對話內地圖，repo `cbdb-qa-lab`，`QA_CHGIS_TILE_ORIGIN`）會**跨站**直接載入這裡的圖磚；
 // 跨站請求不帶本站 cookie，留在 web 群組時每一塊圖磚都被當成新訪客——各寫一個 session 檔
 // （SESSION_DRIVER=file）並回 Set-Cookie，看一張地圖就是數十個 session 檔。
 // 🔴 不要把 session／cookie 類 middleware 加回這條路由，也不要對它加登入或改路徑：

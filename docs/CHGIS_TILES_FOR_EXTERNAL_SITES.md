@@ -1,6 +1,6 @@
 # CHGIS 底圖圖磚：外部網站使用說明
 
-> 對象：想在自己的網頁地圖上疊用本站 CHGIS 歷史底圖的開發者（第一個使用者是 cbdb-qa-lab 的對話內地圖）。
+> 對象：想在自己的網頁地圖上疊用本站 CHGIS 歷史底圖的開發者（第一個使用者是 CBDB AIO Agent 的對話內地圖，repo `cbdb-qa-lab`）。
 > 本站內部的設計與護欄見 [CHGIS_MAP_PLACE_LINK.md](./CHGIS_MAP_PLACE_LINK.md) §5.1.1；端點列表見 [API.md](../API.md) 14.9。
 
 ## 1. 端點

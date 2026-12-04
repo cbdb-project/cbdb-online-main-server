@@ -5,10 +5,10 @@
 ## 2026-12
 
 ### 🤖 專家工具新增「CBDB AIO Agent」入口
-- 側邊欄「專家工具」的**第一項**，也是點開「專家工具」直接進入的頁面（原本進入 SQL 查詢練習場）。入口頁 `/app/aio-agent`（`app.aio-agent.index`）說明這是外部、帳號不互通的服務，按鈕在同一分頁跳轉到 AIO Agent（`rel="noopener noreferrer"`）。
+- 側邊欄「專家工具」的**第一項**，也是點開「專家工具」直接進入的頁面（原本進入 SQL 查詢練習場）。入口頁 `/app/aio-agent`（`app.aio-agent.index`）說明這是外部服務、以本站帳號登入，按鈕在同一分頁跳轉到 AIO Agent（`rel="noopener noreferrer"`）。
 - 需登入且帳號已啟用（後端 403，與「專家工具」整組的側邊欄閘門一致）。
 - 跳轉網址由 `config('services.cbdb_aio_agent.url')` 提供，`.env` 可用 `CBDB_AIO_AGENT_URL` 覆寫，未設或空值時用預設 `https://54-249-85-91.sslip.io/`。只放行 http／https 絕對網址，其他值（`javascript:`、相對路徑等）頁面顯示「尚未設定」、不渲染連結，並寫一筆 warning log（只記原因、不記網址）。**改了 `.env` 之後要重跑 `config:cache`。**
-- 計畫：`docs/CBDB_AIO_AGENT_ENTRY_PLAN.md`；測試 `AioAgentPageTest`、`NavigationSchemaTest`、`Pages/AioAgent/Index.test.tsx`。
+- 計畫：`docs/CBDB_AIO_AGENT_ENTRY_PLAN.md`；測試 `AioAgentPageTest`、`NavigationSchemaTest`、`Pages/AioAgent/Index.test.tsx`、`components/shell/SidebarNode.test.tsx`（點「專家工具」標籤導覽到入口頁、角形鈕只切換展開）。
 
 ### 🚑 修正：測試檔被打包進正式 bundle 導致全站白屏
 - 上一項部署後全站白屏（prod 已先回滾）。`app.tsx` 的頁面 eager glob `./Pages/**/*.tsx` 把 `Pages/AioAgent/Index.test.tsx` 一起打包，它頂層的 `vi.mock()` 在瀏覽器丟例外，app 掛不起來。

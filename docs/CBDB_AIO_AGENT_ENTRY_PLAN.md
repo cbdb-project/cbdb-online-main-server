@@ -1,7 +1,7 @@
 # 專家工具新增「CBDB AIO Agent」入口計畫
 
-> 狀態：**已合併（PR #1388）；部署後白屏事故修正中（見 §2）**
-> 分支：`feature/cbdb-aio-agent-expert-tool`
+> 狀態：**已合併（PR #1388）；白屏事故已修正並重新部署（§2）；帳號說明更正中（§3）**
+> 分支：`feature/cbdb-aio-agent-expert-tool`（§3：`fix/aio-agent-account-notice-and-expert-landing`）
 > 關聯：`app/Support/Navigation.php`（側邊欄單一真源）、`tests/Feature/NavigationSchemaTest.php`
 
 ## 0. 背景
@@ -20,7 +20,7 @@ CBDB AIO Agent 是獨立部署的外部服務（目前位於 `https://54-249-85-
   - 「專家工具」父節點的 `href` 是「打開後的第一項」，它必須是站內頁面；而且
     `NavigationSchemaTest::test_every_sidebar_href_points_at_the_react_app()` 要求每條側邊欄
     連結都指 `/app/*`。
-  - 站內頁可以說明這是外部服務（離開本站、獨立帳號體系），再由使用者按按鈕前往。
+  - 站內頁可以說明這是外部服務（離開本站；以本站帳號登入，見 §3 D-10——原本寫「獨立帳號體系」是錯的），再由使用者按按鈕前往。
 - **D-2 路由 `GET /app/aio-agent`（`app.aio-agent.index`）**，`auth` + `inertia` middleware，
   controller 內再檢查 `isActive()`，未啟用回 403——與「專家工具」整組的側邊欄閘門
   （`$isActive`）及 Query Playground 的後端檢查一致（AGENTS §5：不能只靠前端隱藏）。
@@ -123,5 +123,41 @@ CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關�
       bundle 大小量法）→ 複審無 critical／major（補回 regex 的 `[\\/]`）
 - [x] codex review（無 critical／major；minor：護欄 `apply: 'build'` 不管 dev server——刻意如此，
       dev 下由 glob 排除兜住）
-- [ ] commit → PR → CI → rebase merge
-- [ ] prod 切回 `develop` 並 `./deploy.sh`，headless 瀏覽器確認登入頁渲染、無 `Uncaught`
+- [x] commit → PR → CI → rebase merge（`4f69fe40`）
+- [x] prod 切回 `develop` 並 `./deploy.sh`（2026-12-04 由外部核實：prod 正式 bundle 含 AIO Agent 頁、不含 vitest，`/app/aio-agent` 未登入 302 到登入頁）
+
+## 3. 更正：AIO Agent 與本站共用帳號（2026-12-04）
+
+> 分支：`fix/aio-agent-account-notice-and-expert-landing`
+
+**經過**：入口頁寫著「該服務的帳號與本站不互通」（英文 "it does not share accounts with this site"）。
+這句話是 D-1 撰寫時的推斷，沒有到 AIO Agent 那邊核實——**它是錯的**。
+
+**核實（2026-12-04，只讀）**：
+- AIO Agent 就是 `cbdb-qa-lab`，也就是 [OIDC_PROVIDER.md](./OIDC_PROVIDER.md) §5.1 登記的 client「CBDB QA Lab」。
+- 它的 `/api/config` 回 `auth_mode: "oidc"`、`auth_issuer` 為本站對外網址。
+- 它的 `/auth/login` 302 到本站 `/oauth/authorize`（帶 `openid` scope 與 PKCE `S256`）。
+- 本站 prod 的 discovery 端點回 200，表示 OIDC Provider 已開啟。
+
+**決議**：
+- **D-10 說明文字改為「以本站帳號登入該服務」**，兩語系同步。文字寫死、不依 `oidc.enabled` 切換：
+  總開關開著不代表 AIO Agent 是它的 client，依開關切換反而會讓文字看起來「有根據」。
+  換掉 AIO Agent 或它改回自有帳號時要一併改這句。
+- **D-11「點開專家工具直接進入 `/app/aio-agent`」已是現況，不改行為**：父節點 `href` 自 PR #1388 起就是
+  `app.aio-agent.index`（D-5，`NavigationSchemaTest` 鎖住後端），`SidebarNode` 把有連結的父節點標籤渲染成
+  `<a href>`、只有角形鈕切換展開。白屏事故回滾期間（§2）prod 停在 PR #1388 之前的版本，那段時間點「專家工具」會進入 SQL 查詢練習場；
+  重新部署後已恢復（只能由外部核實到 prod 的 bundle 與路由，沒有登入實測側邊欄）。
+  前端這一側原本沒有測試，補一支元件測試鎖住它（已做變異驗證：父節點標籤改成按鈕、或標籤連結
+  `preventDefault()`，測試都會紅）。
+- **本機比照 prod 開啟 OIDC Provider**（只改本機、不入版控）：`.env` 設 `OIDC_PROVIDER_ENABLED=true`、
+  `OIDC_ISSUER=http://localhost:8000`，跑一次 `passport:keys`、只跑 5 支 `oauth_*` migration
+  （本機還有其他無關的待跑 migration，刻意不碰），`oidc:check` 通過。本機的 qa-lab 是
+  `QA_AUTH_MODE=none`，所以沒有建 client。
+
+### 環節 4：說明文字＋前端測試＋文檔
+- [x] `resources/lang/{zh-TW,en}/nav.php` 的 `aio_agent_external_notice`（D-10）
+- [x] `components/shell/SidebarNode.test.tsx`：有連結的父節點標籤是 `<a href>`、角形鈕不導覽（D-11）
+- [x] `CHANGELOG.md`、本文件 D-1 更正；`OIDC_PROVIDER.md` §5.1 登記表註明產品名與主站入口
+- [x] vitest 134 綠（Node 24）、受影響 phpunit 140 綠（含 OIDC，本機 `.env` 開著 OIDC 也綠）、`npm run build`
+- [x] review agent（無 critical／major；補強：`<Link>` 改寫時要改斷言的註解、標籤以文字定位、CHANGELOG 補測試）→ codex review（無任何 issue；核實未改檔）
+- [ ] commit → PR → CI＋Sourcery → rebase merge

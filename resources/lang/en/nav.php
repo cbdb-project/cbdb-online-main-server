@@ -21,7 +21,7 @@ return [
     'sql_query_playground' => 'SQL Query Playground',
     'cbdb_aio_agent' => 'CBDB AIO Agent',
     'aio_agent_intro' => 'CBDB AIO Agent is a separately hosted AI assistant that helps you query and research CBDB data.',
-    'aio_agent_external_notice' => 'The button below takes you to an external website; it does not share accounts with this site.',
+    'aio_agent_external_notice' => 'The button below takes you to an external website; sign in there with your account on this site.',
     'aio_agent_open' => 'Open CBDB AIO Agent',
     'aio_agent_not_configured' => 'The CBDB AIO Agent URL is not configured. Please contact an administrator.',
     'aio_agent_inactive' => 'Your account is not activated yet, so this feature is unavailable.',

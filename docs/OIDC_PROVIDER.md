@@ -62,7 +62,7 @@
 
 | client 名稱 | 下游專案 | redirect URI | 建立日期 | 狀態 |
 | ------ | ------ | ------ | ------ | ------ |
-| CBDB QA Lab | `cbdb-qa-lab` | 該服務對外網址的 `/auth/callback`（目前是暫用的 sslip.io 主機名；換正式網域時照 §5.4 更新） | 2026-11-09 | 啟用中 |
+| CBDB QA Lab（產品名 CBDB AIO Agent，主站入口 `/app/aio-agent`） | `cbdb-qa-lab` | 該服務對外網址的 `/auth/callback`（目前是暫用的 sslip.io 主機名；換正式網域時照 §5.4 更新） | 2026-11-09 | 啟用中 |
 
 ### 5.2 為新的下游建立 client
 

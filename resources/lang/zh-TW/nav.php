@@ -21,7 +21,7 @@ return [
     'sql_query_playground'   => 'SQL 查詢練習場',
     'cbdb_aio_agent'         => 'CBDB AIO Agent',
     'aio_agent_intro'        => 'CBDB AIO Agent 是獨立部署的 AI 助理服務，可協助查詢與研究 CBDB 資料。',
-    'aio_agent_external_notice' => '點選下方按鈕將離開本站，前往外部網站；該服務的帳號與本站不互通。',
+    'aio_agent_external_notice' => '點選下方按鈕將離開本站，前往外部網站；請以本站帳號登入該服務。',
     'aio_agent_open'         => '前往 CBDB AIO Agent',
     'aio_agent_not_configured' => '尚未設定 CBDB AIO Agent 網址，請聯絡管理員。',
     'aio_agent_inactive'     => '您的帳號尚未啟用，無法使用此功能。',

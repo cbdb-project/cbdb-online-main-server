@@ -1,7 +1,7 @@
 # 專家工具新增「CBDB AIO Agent」入口計畫
 
-> 狀態：**已合併（PR #1388）；白屏事故已修正並重新部署（§2）；帳號說明已更正（§3，PR #1391）；文件改用新名稱（§4）**
-> 分支：`feature/cbdb-aio-agent-expert-tool`（§3：`fix/aio-agent-account-notice-and-expert-landing`；§4：`docs/rename-qa-lab-to-aio-agent`）
+> 狀態：**已合併（PR #1388）；白屏事故已修正並重新部署（§2）；帳號說明已更正（§3，PR #1391）；文件改用新名稱（§4）；圖示改為星芒（§5）**
+> 分支：`feature/cbdb-aio-agent-expert-tool`（§3：`fix/aio-agent-account-notice-and-expert-landing`；§4：`docs/rename-qa-lab-to-aio-agent`；§5：`feature/aio-agent-sparkles-icon`）
 > 關聯：`app/Support/Navigation.php`（側邊欄單一真源）、`tests/Feature/NavigationSchemaTest.php`
 
 ## 0. 背景
@@ -41,7 +41,7 @@ CBDB AIO Agent 是獨立部署的外部服務（目前位於 `https://54-249-85-
 - **D-4 按鈕在同一分頁跳轉**（需求原文「點擊之後直接跳轉」），以 `<a href>` 實作（不用
   `window.location`，保留中鍵／右鍵另開分頁的能力）；加 `rel="noopener noreferrer"`，
   不把站內網址當 Referer 送給外部服務。
-- **D-5 側邊欄**：`expert` 子節點最前面插入 `aio-agent`（icon `fas fa-robot`），父節點 `href`
+- **D-5 側邊欄**：`expert` 子節點最前面插入 `aio-agent`（icon `fas fa-robot`；已由 §5 D-15 改為 `fas fa-wand-magic-sparkles`），父節點 `href`
   由 Query Playground 改為 `app.aio-agent.index`。路由不存在時 `routeUrl()` 回 `null`，
   父節點退回 Query Playground（`??`），不會讓「專家工具」變成不可點（純防禦分支，路由恆存在，
   沒有測試覆蓋）。
@@ -190,5 +190,32 @@ CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關�
 - [x] `AGENTS.md`、`routes/web.php` 註解、`CHANGELOG.md`、`docs/CHGIS_MAP_PLACE_LINK.md`、
       `docs/CHGIS_TILES_FOR_EXTERNAL_SITES.md`、`docs/OIDC_PROVIDER.md`、`docs/OIDC_PROVIDER_PLAN.md`、本文件
 - [x] review agent（無 critical／major；補強：CHANGELOG 舊名在前、OIDC 計畫第 9 項標明可做、標頭補分支、AGENTS.md 用語對齊）→ codex review（無 critical／major；補強：第 9 項開頭改成現況）
+- [x] commit → PR #1392 → CI＋Sourcery → rebase merge
+- [x] 部署到 prod（`cbdb-deploy` 流程，`8df2c15b..35390190`，deploy.sh exit 0）＋headless 瀏覽器確認登入頁渲染、無 `Uncaught`
+
+## 5. 圖示改為星芒、配色改用主題色（2026-12-04）
+
+> 分支：`feature/aio-agent-sparkles-icon`
+
+**經過**：使用者認為機器人圖示不好看。原本側邊欄是 Font Awesome `fa-robot`、入口頁是 lucide `Bot` 放在紫色方塊裡：
+「機器人臉」偏玩具感，16px 下糊成一個圓頭方塊；側邊欄的「AI 填充記錄」（`ai-fill-logs`）也用 `fa-robot`，兩項撞圖示；
+紫色也不是本站主題色。比較過 Font Awesome 免費版的候選（魔杖星芒、六角節點、大腦、羅盤、羽毛筆、急救星等，
+以實際尺寸渲染對照）與三種配色做法（淡底／實心／描邊）後，由使用者選定。
+
+**決議**：
+- **D-15 側邊欄用 `fas fa-wand-magic-sparkles`**：Font Awesome 免費版沒有單獨的星芒（`fa-sparkles` 是 Pro），
+  這是免費版裡星芒意象最清楚的一個；側邊欄其他項目都是 solid，維持一致。不為此讓 `SidebarNode` 支援 lucide。
+  「AI 填充記錄」維持 `fa-robot`，兩項因此不再撞圖示。
+- **D-16 入口頁用 lucide `Sparkles`**：與側邊欄共用「星芒」母題，大尺寸下用細線條、與卡片文字和按鈕的線條一致。
+- **D-17 配色用主題色、淡底做法**：方塊 `bg-primary/12`、圖示 `text-primary`（深色主題 `bg-primary/15`），
+  色值隨 `resources/css/inertia.css` 的 `--primary`（CBDB 品牌藍）與深色主題自動切換，不寫死色票；
+  與首頁統計卡片「淡底＋同色系圖示」的手法一致（那裡是各自的色票，這裡用主題色），視覺重量輕、不和下方的主色按鈕搶注意力。
+
+### 環節 6：圖示與配色
+- [x] `app/Support/Navigation.php`：`aio-agent` 的 icon（D-15）
+- [x] `resources/js/inertia/Pages/AioAgent/Index.tsx`：`Sparkles`、主題色淡底（D-16、D-17）
+- [x] 測試：`NavigationSchemaTest` 斷言 icon 且與 `ai-fill-logs` 不同；`Index.test.tsx` 斷言圖示方塊用主題色 class
+- [x] vitest 135 綠、受影響 phpunit 21 綠、`npm run build`（確認產出 `bg-primary/12`、`dark:bg-primary/15`）、php-cs-fixer；變異驗證：圖示換回 `Bot`、配色換回 violet，各自都會紅
+- [x] review agent（無 critical／major；補強：D-5 註明已改圖示、CHANGELOG 補一條並把標題 emoji 改成 ✨、D-17 用語、測試註明依賴 lucide 預設 class）→ codex review（無任何 issue；核實未改檔）
 - [ ] commit → PR → CI＋Sourcery → rebase merge
-- [ ] 部署到 prod（`cbdb-deploy` 流程）＋headless 瀏覽器確認登入頁渲染
+- [ ] 部署到 prod ＋ headless 瀏覽器確認渲染

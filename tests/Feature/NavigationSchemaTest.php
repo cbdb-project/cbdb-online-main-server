@@ -72,6 +72,22 @@ class NavigationSchemaTest extends TestCase {
         $this->assertSame(__('nav.cbdb_aio_agent'), $expert['children'][0]['label']);
     }
 
+    /**
+     * AIO Agent 的側邊欄圖示是星芒（ENTRY_PLAN D-15），而且不再與「AI 填充記錄」撞圖示。
+     * 用 superadmin 才看得到 ai-fill-logs。
+     */
+    public function test_aio_agent_uses_the_sparkles_icon_distinct_from_ai_fill_logs(): void {
+        $user = User::factory()->create(['is_active' => User::STATUS_ACTIVE, 'is_admin' => User::ROLE_SUPER_ADMIN]);
+        $tree = Navigation::tree($user);
+
+        $aioIcon = $this->findNode($tree, 'aio-agent')['icon'] ?? null;
+        $aiFillIcon = $this->findNode($tree, 'ai-fill-logs')['icon'] ?? null;
+
+        $this->assertSame('fas fa-wand-magic-sparkles', $aioIcon);
+        $this->assertNotNull($aiFillIcon, 'superadmin 應看得到 ai-fill-logs');
+        $this->assertNotSame($aiFillIcon, $aioIcon);
+    }
+
     public function test_super_admin_sees_all_sections(): void {
         $user = User::factory()->create(['is_active' => User::STATUS_ACTIVE, 'is_admin' => User::ROLE_SUPER_ADMIN]);
         $allKeys = $this->collectKeys(Navigation::tree($user));
@@ -128,6 +144,23 @@ class NavigationSchemaTest extends TestCase {
         $this->assertSame($before['views'], $this->findHref(Navigation::tree(null), 'views'));
         $this->assertSame($before['altname-data'], $this->findHref(Navigation::tree(null), 'altname-data'));
         $this->assertSame($before['admin'], $this->findHref(Navigation::tree($admin), 'admin'));
+    }
+
+    /** 遞迴尋找指定 key 的節點。 */
+    private function findNode(array $nodes, string $key): ?array {
+        foreach ($nodes as $node) {
+            if (($node['key'] ?? null) === $key) {
+                return $node;
+            }
+            if (!empty($node['children'])) {
+                $found = $this->findNode($node['children'], $key);
+                if ($found !== null) {
+                    return $found;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** 遞迴尋找指定 key 節點的 href。 */

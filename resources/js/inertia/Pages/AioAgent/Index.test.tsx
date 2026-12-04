@@ -66,6 +66,19 @@ describe('AioAgent/Index', () => {
         expect(container.querySelector('[role="alert"]')).toBeNull();
     });
 
+    // D-16／D-17：星芒圖示、主題色淡底；不寫死色票（例如原本的 violet）。
+    it('renders the icon tile in the theme primary colour', () => {
+        render('https://54-249-85-91.sslip.io/');
+
+        const tile = container.querySelector<HTMLElement>('[data-testid="aio-agent-icon"]');
+        expect(tile).not.toBeNull();
+        const classes = tile!.className.split(/\s+/);
+        expect(classes).toEqual(expect.arrayContaining(['bg-primary/12', 'text-primary', 'dark:bg-primary/15']));
+        expect(tile!.className).not.toMatch(/violet|purple/);
+        // lucide-react 預設會給 svg 加上 `lucide-<圖示名>` class；若 lucide 改名或專案關掉預設 class，這行要跟著改。
+        expect(tile!.querySelector('svg.lucide-sparkles')).not.toBeNull();
+    });
+
     it('shows a not-configured message and no link when the URL is null', () => {
         render(null);
 

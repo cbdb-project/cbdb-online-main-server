@@ -106,7 +106,8 @@ class Navigation {
                 self::item(
                     'aio-agent',
                     'nav.cbdb_aio_agent',
-                    'fas fa-robot',
+                    // 星芒＝AI；Font Awesome 免費版沒有單獨的 fa-sparkles（Pro），這是最接近的（ENTRY_PLAN D-15）。
+                    'fas fa-wand-magic-sparkles',
                     self::routeUrl('app.aio-agent.index')
                 ),
                 self::item(

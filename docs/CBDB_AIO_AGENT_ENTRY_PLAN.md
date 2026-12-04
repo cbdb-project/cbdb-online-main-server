@@ -160,4 +160,10 @@ CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關�
 - [x] `CHANGELOG.md`、本文件 D-1 更正；`OIDC_PROVIDER.md` §5.1 登記表註明產品名與主站入口
 - [x] vitest 134 綠（Node 24）、受影響 phpunit 140 綠（含 OIDC，本機 `.env` 開著 OIDC 也綠）、`npm run build`
 - [x] review agent（無 critical／major；補強：`<Link>` 改寫時要改斷言的註解、標籤以文字定位、CHANGELOG 補測試）→ codex review（無任何 issue；核實未改檔）
-- [ ] commit → PR → CI＋Sourcery → rebase merge
+- [x] commit → PR #1391 → CI 全綠
+- [x] Sourcery review：角形鈕測試沒有直接斷言「不導覽」→ 補上三道偵測：Inertia `router`（部分 mock＋Proxy，任何方法都記錄）、
+      jsdom virtual console 的 `jsdomError`（跨文件導覽；spy `console.error` 抓不到，實測）、`location.href` 不變（hash 類）。
+      變異驗證：角形鈕加 `location.href = …`／`location.assign(…)`／`location.hash = …`／`router.visit(…)`／`router.post(…)` 都會紅。
+      review agent（兩輪；major：`href` 斷言抓不到跨文件導覽、只 mock `router` 會讓日後 import `Link` 整檔崩，皆已修）
+      → codex review（無 critical／major；minor：router 只列三個方法 → 改 Proxy）
+- [ ] rebase merge

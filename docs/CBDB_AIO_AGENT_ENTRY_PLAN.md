@@ -1,7 +1,7 @@
 # 專家工具新增「CBDB AIO Agent」入口計畫
 
-> 狀態：**已合併（PR #1388）；白屏事故已修正並重新部署（§2）；帳號說明更正中（§3）**
-> 分支：`feature/cbdb-aio-agent-expert-tool`（§3：`fix/aio-agent-account-notice-and-expert-landing`）
+> 狀態：**已合併（PR #1388）；白屏事故已修正並重新部署（§2）；帳號說明已更正（§3，PR #1391）；文件改用新名稱（§4）**
+> 分支：`feature/cbdb-aio-agent-expert-tool`（§3：`fix/aio-agent-account-notice-and-expert-landing`；§4：`docs/rename-qa-lab-to-aio-agent`）
 > 關聯：`app/Support/Navigation.php`（側邊欄單一真源）、`tests/Feature/NavigationSchemaTest.php`
 
 ## 0. 背景
@@ -134,7 +134,7 @@ CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關�
 這句話是 D-1 撰寫時的推斷，沒有到 AIO Agent 那邊核實——**它是錯的**。
 
 **核實（2026-12-04，只讀）**：
-- AIO Agent 就是 `cbdb-qa-lab`，也就是 [OIDC_PROVIDER.md](./OIDC_PROVIDER.md) §5.1 登記的 client「CBDB QA Lab」。
+- AIO Agent（原名 CBDB QA Lab）的 repo 是 `cbdb-qa-lab`，也就是 [OIDC_PROVIDER.md](./OIDC_PROVIDER.md) §5.1 登記的 client（prod 上的 client 名稱仍是「CBDB QA Lab」）。
 - 它的 `/api/config` 回 `auth_mode: "oidc"`、`auth_issuer` 為本站對外網址。
 - 它的 `/auth/login` 302 到本站 `/oauth/authorize`（帶 `openid` scope 與 PKCE `S256`）。
 - 本站 prod 的 discovery 端點回 200，表示 OIDC Provider 已開啟。
@@ -151,7 +151,7 @@ CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關�
   `preventDefault()`，測試都會紅）。
 - **本機比照 prod 開啟 OIDC Provider**（只改本機、不入版控）：`.env` 設 `OIDC_PROVIDER_ENABLED=true`、
   `OIDC_ISSUER=http://localhost:8000`，跑一次 `passport:keys`、只跑 5 支 `oauth_*` migration
-  （本機還有其他無關的待跑 migration，刻意不碰），`oidc:check` 通過。本機的 qa-lab 是
+  （本機還有其他無關的待跑 migration，刻意不碰），`oidc:check` 通過。本機的 AIO Agent（`cbdb-qa-lab`）是
   `QA_AUTH_MODE=none`，所以沒有建 client。
 
 ### 環節 4：說明文字＋前端測試＋文檔
@@ -166,4 +166,29 @@ CI 的 `npm run prod` 會成功產出壞掉的 bundle——**沒有任何一關�
       變異驗證：角形鈕加 `location.href = …`／`location.assign(…)`／`location.hash = …`／`router.visit(…)`／`router.post(…)` 都會紅。
       review agent（兩輪；major：`href` 斷言抓不到跨文件導覽、只 mock `router` 會讓日後 import `Link` 整檔崩，皆已修）
       → codex review（無 critical／major；minor：router 只列三個方法 → 改 Proxy）
-- [ ] rebase merge
+- [x] rebase merge（PR #1391，2026-12-04）
+
+## 4. 文件改用新名稱「CBDB AIO Agent」（2026-12-04）
+
+> 分支：`docs/rename-qa-lab-to-aio-agent`
+
+下游產品已由「CBDB QA Lab」改名為「CBDB AIO Agent」（頁面標題 "CBDB All-in-One (AIO) Agent"）；
+但 GitHub repo（`cbdb-project/cbdb-qa-lab`）、`package.json` 名稱、環境變數（`QA_*`）、檔案路徑都沒改。
+
+**決議**：
+- **D-12 產品名改新名，識別碼不動**：提到產品的地方改稱 CBDB AIO Agent；repo 名、repo 內路徑
+  （`src/shared/coords.ts`、`docs/work-plans/TODO.md`）、`QA_CHGIS_TILE_ORIGIN` 原樣保留並以「repo `cbdb-qa-lab`」
+  註明，否則連結與 grep 會失效。repo 日後改名時再一併處理。
+- **D-13 歷史紀錄保留原名並註明現名**：CHANGELOG、`OIDC_PROVIDER_PLAN.md` 的執行紀錄寫的是當時的名稱，
+  改成「CBDB QA Lab（現名 CBDB AIO Agent）」，不改寫成當時不存在的名字。
+- **D-14 prod 的 OAuth client 名稱維持「CBDB QA Lab」**：`OIDC_PROVIDER.md` §5.1 以 client 名稱對照
+  `passport:client` 列出的結果，文件與資料庫要一致；本站沒有同意頁，使用者看不到這個名稱，不值得為此動 prod。
+- 順帶更新 `OIDC_PROVIDER_PLAN.md`：下游已切到 oidc 模式（2026-12-04 外部核實）；「以測試帳號走完整登入」
+  本站沒有紀錄，照實寫。
+
+### 環節 5：文件
+- [x] `AGENTS.md`、`routes/web.php` 註解、`CHANGELOG.md`、`docs/CHGIS_MAP_PLACE_LINK.md`、
+      `docs/CHGIS_TILES_FOR_EXTERNAL_SITES.md`、`docs/OIDC_PROVIDER.md`、`docs/OIDC_PROVIDER_PLAN.md`、本文件
+- [x] review agent（無 critical／major；補強：CHANGELOG 舊名在前、OIDC 計畫第 9 項標明可做、標頭補分支、AGENTS.md 用語對齊）→ codex review（無 critical／major；補強：第 9 項開頭改成現況）
+- [ ] commit → PR → CI＋Sourcery → rebase merge
+- [ ] 部署到 prod（`cbdb-deploy` 流程）＋headless 瀏覽器確認登入頁渲染

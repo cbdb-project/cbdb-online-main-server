@@ -35,7 +35,7 @@
 
 ### 🗺️ CHGIS 圖磚路由改為無狀態，供其他網站跨站載入
 - `chgis-map/tiles/{z}/{x}/{y}` 以 `->withoutMiddleware('web')` 排除整個 `web` 群組：不啟動 session、不寫 session 檔、回應不帶 `Set-Cookie`（原本跨站載入時每塊圖磚都各建一個 session 並回 session 與 `XSRF-TOKEN` cookie）。路徑、公開性、PNG／透明磚／503 與 `no-cache`＋`ETag` 快取語義不變；`status`／`map-points` 維持在 `web` 群組。
-- 這是 cbdb-qa-lab 對話內地圖顯示底圖的前提（該 repo TODO T-021）。部署後以 `curl -I` 確認沒有 `Set-Cookie`、沒有 `Cross-Origin-Resource-Policy`，下游再設定 `QA_CHGIS_TILE_ORIGIN`。見 `docs/CHGIS_MAP_PLACE_LINK.md` §5.1.1、`API.md` 14.9；外部網站的接入方式見 `docs/CHGIS_TILES_FOR_EXTERNAL_SITES.md`。
+- 這是 CBDB QA Lab（現名 CBDB AIO Agent，repo `cbdb-qa-lab`）對話內地圖顯示底圖的前提（該 repo TODO T-021）。部署後以 `curl -I` 確認沒有 `Set-Cookie`、沒有 `Cross-Origin-Resource-Policy`，下游再設定 `QA_CHGIS_TILE_ORIGIN`。見 `docs/CHGIS_MAP_PLACE_LINK.md` §5.1.1、`API.md` 14.9；外部網站的接入方式見 `docs/CHGIS_TILES_FOR_EXTERNAL_SITES.md`。
 
 ### 📚 v2 API 開放 `TEXT_INSTANCE_DATA`（文獻版本表）的新增與整列修改
 - 新增 `text-instance-data`（別名 `text_instance_data`／`text_instance` 等）的 `create`：三欄複合主鍵（`c_textid`、`c_text_edition_id`、`c_text_instance_id`）全由呼叫端給定、不配發；刪除仍全面停用。
@@ -43,7 +43,7 @@
 
 ### 🔐 OIDC Provider（把後台登入提供給其他專案）——已安裝、授權端與令牌端完成，**預設關閉**
 - 本專案可作為 OpenID Connect Provider，讓自家下游專案（Node.js）以後台帳號登入。設計、決議與風險見 `docs/OIDC_PROVIDER_PLAN.md`；對外說明見 `API.md` 第十五章；**維運（開關、建立與管理 client、疑難排解）見 `docs/OIDC_PROVIDER.md`**。
-- prod 已於 2026-11-05 開啟；2026-11-09 為第一個下游（CBDB QA Lab）建立 client。
+- prod 已於 2026-11-05 開啟；2026-11-09 為第一個下游（CBDB QA Lab，現名 CBDB AIO Agent）建立 client。
 - 過期 token 的清理（`passport:purge --expired --hours=24`）併進週六釋出腳本，腳本因此改名為 `scripts/weekly-sqlite-sync-and-oidc-purge.sh`（prod 的 crontab 已改指新檔名）；失敗不影響釋出結果。
 - **總開關 `OIDC_PROVIDER_ENABLED` 預設 false**，關閉時 `/oauth/*` 都不存在。開啟前先跑 `php artisan oidc:check`；部署前還要確認 prod 的 PHP 有 `ext-sodium`（`lcobucci/jwt` 需要，已寫進 `composer.json`）。
 - 新增依賴 `laravel/passport` 13 與 `jeremy379/laravel-openid-connect` 3.3（`composer.json` 以 `dont-discover` 關掉 Passport 自己的自動發現）。只註冊 `GET /oauth/authorize` 與 `POST /oauth/token`；授權碼＋PKCE（S256，所有 client）、必須帶 `openid`、只放行 `authorization_code`；沒有角色權限 claim、沒有單點登出、沒有同意頁。

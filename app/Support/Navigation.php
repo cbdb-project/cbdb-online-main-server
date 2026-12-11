@@ -110,12 +110,13 @@ class Navigation {
                     'fas fa-wand-magic-sparkles',
                     self::routeUrl('app.aio-agent.index')
                 ),
-                self::item(
+                // 頁面已由 AIO Agent 取代而預設隱藏（config query_playground.page_enabled）。
+                ...(config('query_playground.page_enabled') ? [self::item(
                     'query-playground',
                     'nav.sql_query_playground',
                     'fas fa-terminal',
                     self::routeUrl('app.query-playground.index')
-                ),
+                )] : []),
                 // 唯讀外部資料庫引用瀏覽器：自管理工具移入，權限已降為活躍帳號。
                 // Blade 版已下架、無 flag 回退（/external-db-link 硬導向 React，同 Query Playground 模式）。
                 self::item(
@@ -124,7 +125,7 @@ class Navigation {
                     'fab fa-wikipedia-w',
                     self::routeUrl('app.external-db-link')
                 ),
-            ], self::routeUrl('app.aio-agent.index') ?? self::routeUrl('app.query-playground.index'), fn () => $isActive),
+            ], self::routeUrl('app.aio-agent.index') ?? self::routeUrl('app.external-db-link'), fn () => $isActive),
 
             // 暫不公開工具（需 superadmin）
             self::tree_('not-public', 'nav.not_public_tools', 'fas fa-lock', [

@@ -4,6 +4,9 @@
 
 ## 2026-12
 
+### 🙈 隱藏 SQL 查詢練習場頁面（已由 CBDB AIO Agent 取代）
+- `/query-playground` 與 `/app/query-playground` 預設回 404，側邊欄「專家工具」不再列出；`/query-playground/*` 的 POST 接口與程式碼全部保留。`QUERY_PLAYGROUND_PAGE_ENABLED=true`（重跑 `config:cache`）即可恢復。管理工具的「NL 查詢記錄」不受影響。
+
 ### ✨ 專家工具新增「CBDB AIO Agent」入口
 - 側邊欄「專家工具」的**第一項**，也是點開「專家工具」直接進入的頁面（原本進入 SQL 查詢練習場）。入口頁 `/app/aio-agent`（`app.aio-agent.index`）說明這是外部服務、以本站帳號登入，按鈕在同一分頁跳轉到 AIO Agent（`rel="noopener noreferrer"`）。
 - 需登入且帳號已啟用（後端 403，與「專家工具」整組的側邊欄閘門一致）。

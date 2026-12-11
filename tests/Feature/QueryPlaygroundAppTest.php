@@ -17,6 +17,9 @@ class QueryPlaygroundAppTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
+        // 頁面預設隱藏（config/query_playground.php）；這支測試驗證頁面本身，故開啟。
+        Config::set('query_playground.page_enabled', true);
+
         Config::set('codes.tables', [
             'DYNASTIES' => 'Dynasties Table',
             'ALTNAME_DATA' => 'Altname Data',
@@ -249,5 +252,27 @@ class QueryPlaygroundAppTest extends TestCase {
         $qbeTables = $response->original->getData()['page']['props']['qbeTables'];
         $this->assertFalse($qbeTables[0]['internal'], 'First table should be non-internal');
         $this->assertTrue($qbeTables[1]['internal'], 'Second table should be internal');
+    }
+
+    #[Test]
+    public function page_is_hidden_by_default_but_post_endpoints_keep_working() {
+        Config::set('query_playground.page_enabled', false);
+
+        $this->actingAs($this->adminUser)->get(route('app.query-playground.index'))->assertNotFound();
+        $this->actingAs($this->adminUser)->get(route('query-playground.index'))->assertNotFound();
+
+        // 功能保留：POST 接口不受開關影響（未過驗證時回 422 而非 404）。
+        $this->actingAs($this->adminUser)
+            ->postJson(route('query-playground.run'), [])
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function sidebar_omits_query_playground_when_hidden() {
+        Config::set('query_playground.page_enabled', false);
+        $json = json_encode(\App\Support\Navigation::tree($this->adminUser), JSON_UNESCAPED_SLASHES);
+        $this->assertStringContainsString('/app/aio-agent', $json);
+        $this->assertStringNotContainsString('app\\/query-playground', $json);
+        $this->assertStringNotContainsString('/app/query-playground', $json);
     }
 }

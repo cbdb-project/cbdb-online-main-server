@@ -18,6 +18,9 @@ class HistoricalQaTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
+        // 頁面預設隱藏（config/query_playground.php）；這支測試驗證頁面 props，故開啟。
+        Config::set('query_playground.page_enabled', true);
+
         Config::set('codes.tables', [
             'DYNASTIES' => 'Dynasties Table',
             'ALTNAME_DATA' => 'Altname Data',

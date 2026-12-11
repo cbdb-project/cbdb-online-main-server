@@ -4,7 +4,7 @@ return [
     // 主頁（/query-playground、/app/query-playground）是否對使用者開放。預設關閉：頁面已由
     // CBDB AIO Agent（/app/aio-agent）取代，關閉時兩個 GET 頁面一律 404、側邊欄不再列出。
     // 只隱藏「頁面」；/query-playground/* 的 POST 後端接口與程式碼都保留，設
-    // QUERY_PLAYGROUND_PAGE_ENABLED=true 即可恢復（需重跑 config:cache）。
+    // QUERY_PLAYGROUND_PAGE_ENABLED=true 即可恢復（需重跑 config:cache；若跑 Octane／PHP-FPM 長駐進程，還要 reload 才會讀到新值）。
     'page_enabled' => env('QUERY_PLAYGROUND_PAGE_ENABLED', false),
 
     'sse_heartbeat_seconds' => env('QUERY_PLAYGROUND_SSE_HEARTBEAT_SECONDS', 10),

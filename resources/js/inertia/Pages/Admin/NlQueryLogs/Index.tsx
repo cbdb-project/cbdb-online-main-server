@@ -48,7 +48,7 @@ interface NlQueryLogsPageProps extends SharedProps {
     };
     users: { id: number; name: string }[];
     filters: { search: string | null; success: string | null; user_id: string | null };
-    playground_url: string;
+    playground_url: string | null;
 }
 
 const nf = new Intl.NumberFormat();
@@ -331,14 +331,16 @@ export default function NlQueryLogsIndex() {
             title={t('log_page_title')}
             breadcrumbs={[{ label: t('log_page_title') }]}
         >
-            <div className="mb-3">
-                <a
-                    href={playground_url}
-                    className="inline-flex items-center gap-1 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-muted"
-                >
-                    <i className="fas fa-arrow-left" aria-hidden /> {t('log_back_link')}
-                </a>
-            </div>
+            {playground_url && (
+                <div className="mb-3">
+                    <a
+                        href={playground_url}
+                        className="inline-flex items-center gap-1 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-muted"
+                    >
+                        <i className="fas fa-arrow-left" aria-hidden /> {t('log_back_link')}
+                    </a>
+                </div>
+            )}
 
             <form
                 className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-12"

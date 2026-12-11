@@ -256,7 +256,9 @@ class QueryPlaygroundAppTest extends TestCase {
 
     #[Test]
     public function page_is_hidden_by_default_but_post_endpoints_keep_working() {
-        Config::set('query_playground.page_enabled', false);
+        // 還原成設定檔的預設值（setUp 為了測頁面本身而開啟），鎖住「預設隱藏」。
+        Config::set('query_playground.page_enabled', (require base_path('config/query_playground.php'))['page_enabled']);
+        $this->assertFalse((bool) config('query_playground.page_enabled'));
 
         $this->actingAs($this->adminUser)->get(route('app.query-playground.index'))->assertNotFound();
         $this->actingAs($this->adminUser)->get(route('query-playground.index'))->assertNotFound();

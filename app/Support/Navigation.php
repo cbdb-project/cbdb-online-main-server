@@ -110,7 +110,7 @@ class Navigation {
                     'fas fa-wand-magic-sparkles',
                     self::routeUrl('app.aio-agent.index')
                 ),
-                // 頁面已由 AIO Agent 取代而預設隱藏（config query_playground.page_enabled）。
+                // 頁面已由 AIO Agent 取代而預設隱藏（config query_playground.page_enabled）；父節點跳轉目標不再退回它。
                 ...(config('query_playground.page_enabled') ? [self::item(
                     'query-playground',
                     'nav.sql_query_playground',

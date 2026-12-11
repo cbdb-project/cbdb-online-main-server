@@ -3,7 +3,7 @@
 本文件提供 AI 代理在此專案工作的最小必要背景。目標是快速上手、降低踩坑，不再保留已失效的歷史操作細節。
 
 ## 專案現況
-- 技術棧：Laravel 12、PHP 8.2+、MariaDB 10.11（prod 實測 10.11.14；相容性下限仍按 10.3 撰寫）、SQLite（測試）、Vite、Inertia/React、Tailwind v4。（**Vue 已於 Blade 下架環節 5b 整套移除**，連 npm 相依都沒有了。）
+- 技術棧：Laravel 13、PHP 8.3+（prod 實測 8.4.28）、MariaDB 10.11（prod 實測 10.11.14；相容性下限仍按 10.3 撰寫）、SQLite（測試）、Vite、Inertia/React、Tailwind v4。（**Vue 已於 Blade 下架環節 5b 整套移除**，連 npm 相依都沒有了。）
 - 全站主要互動頁面均為 **React/Inertia**（遷移期的 `config/migration_flags.php` 已於 Blade 下架環節 4d-1 移除）：人物列表/檢視/詳情中樞、13 個 React 編輯器（basic-info + 12 個複合主鍵子資源）、Codes CRUD、operations/manage/crowdsourcing、admin 工具、認證頁、Query Playground（`/app/query-playground`）等。
 - **所有 legacy Blade 頁面已實體刪除**（見 [docs/BLADE_REACT_DUPLICATION_CLEANUP_PLAN.md](./docs/BLADE_REACT_DUPLICATION_CLEANUP_PLAN.md)）。**AdminLTE 的 6 個 layout Blade 檔也已於環節 5a 刪除**；`resources/views/` 只剩 4 個非 legacy 檔（`inertia.blade.php`、`maps/index`、`cbdbapi/person`、`partials/chgis-map-assets`）。**AdminLTE 的前端資產也已於環節 5b 刪除**（`app.js`／`jquery-global.js`／`datatables.js`／`Select.vue`／`utils/datetime.js`、3 支 legacy CSS、`vue()` plugin 與 11 個 npm 相依）：
   - **人物編輯全套（`basicinformation.*`）已於環節 2 實體刪除**——視圖、12 組子資源路由與 controller、

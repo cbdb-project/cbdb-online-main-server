@@ -4,6 +4,11 @@
 
 ## 2026-12
 
+### ⬆️ 升級到 Laravel 13
+- `laravel/framework` 12.75 → 13.46，Symfony 元件 7.4 → 8.2；`composer.json` 的 PHP 下限隨之改為 `^8.3`（prod 為 8.4.28）。
+- 逐項對照官方升級指南：cache 前綴、session cookie 名稱在 `config/` 已寫死，升級**不會**讓使用者被登出或快取失效；未設 `cache.serializable_classes` 時沿用舊行為；CSRF 中介層（`PreventRequestForgery`）只是多放行 `Sec-Fetch-Site: same-origin`，無 token 的非瀏覽器請求行為不變；joined delete、空 `uniqueBy` upsert、`array_first`、`pagination::default` 等項目本專案未使用。
+- 驗證：PHPUnit 全套 3556 項通過、`scripts/oidc-e2e/run.sh` 19 項通過、`route:cache`／`config:cache` 正常。
+
 ### 🙈 隱藏 SQL 查詢練習場頁面（已由 CBDB AIO Agent 取代）
 - `/query-playground` 與 `/app/query-playground` 預設回 404，側邊欄「專家工具」不再列出；`/query-playground/*` 的 POST 接口與程式碼全部保留。`QUERY_PLAYGROUND_PAGE_ENABLED=true`（重跑 `config:cache`）即可恢復。管理工具的「NL 查詢記錄」不受影響。
 

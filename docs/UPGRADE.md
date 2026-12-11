@@ -1,6 +1,7 @@
 # Laravel 升級筆記
 
 ## 目錄
+- Laravel 12.x → 13.x：見 [CHANGELOG.md](../CHANGELOG.md) 2026-12「升級到 Laravel 13」（PHP 下限 ^8.4；逐項對照官方升級指南的結論在 PR #1399）
 - [Laravel 11.x → 12.x](#laravel-11x--12x-升級筆記)
 - [Laravel 10.x → 11.x](#laravel-10x--11x-升級筆記)
 - [Laravel 8.83 → 10.x](#laravel-883--10x-升級筆記)

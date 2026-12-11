@@ -5,7 +5,7 @@
     "license": "CC-BY-NC-SA-4.0",
     "type": "project",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "ext-curl": "*",
         "ext-sodium": "*",
         "frankslin/opencc-pinyin": "^1.0",

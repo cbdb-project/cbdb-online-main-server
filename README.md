@@ -71,7 +71,7 @@
 - 主站頁面均使用 `@vite` 載入前端資源，**請勿引入 jQuery／Bootstrap／DataTables／Select2／Vue**（不分 CDN 或 npm；整套已於 Blade 下架環節 5b 移除）。
   例外是三個自給自足、不套任何殼的獨立頁：`resources/views/cbdbapi/person.blade.php`、`public/cbdbapi/index.html`（皆自帶 CDN Bootstrap 5.3）、`resources/views/maps/index.blade.php`（CDN Leaflet）。
 
-⚠️ **重要**：本專案現已升級到 Laravel 13.x 並要求 PHP 8.3+（Symfony 元件隨之升到 8.x）。**建議使用 PHP 8.4**（prod 現為 8.4.28）。
+⚠️ **重要**：本專案現已升級到 Laravel 13.x 並要求 **PHP 8.4+**（鎖定的 Symfony 8.2 元件與 `lcobucci/jwt` 5.7 要求 PHP ≥ 8.4.1；prod 現為 8.4.28）。
 
 ### 數據庫兼容性原則
 ⚠️ **重要**：為保持未來遷移到其他數據庫實現的靈活性，請遵循以下原則：

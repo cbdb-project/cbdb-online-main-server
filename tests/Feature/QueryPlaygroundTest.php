@@ -16,6 +16,9 @@ class QueryPlaygroundTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
+        // 頁面預設隱藏（config/query_playground.php）；這支測試驗證頁面本身，故開啟。
+        Config::set('query_playground.page_enabled', true);
+
         // Mock config for strict whitelist testing
         Config::set('codes.tables', [
             'DYNASTIES' => 'Dynasties Table',

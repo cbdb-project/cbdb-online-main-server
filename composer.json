@@ -9,7 +9,7 @@
         "ext-curl": "*",
         "ext-sodium": "*",
         "frankslin/opencc-pinyin": "^1.0",
-        "guzzlehttp/guzzle": "^7.2",
+        "guzzlehttp/guzzle": "^8.7",
         "inertiajs/inertia-laravel": "^3.5",
         "jeremy379/laravel-openid-connect": "^3.3.0",
         "laracasts/flash": "^3.0",

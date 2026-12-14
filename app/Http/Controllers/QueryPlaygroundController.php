@@ -34,8 +34,6 @@ class QueryPlaygroundController extends Controller {
     ];
 
     public function index(Request $request) {
-        abort_unless(config('query_playground.page_enabled'), 404);
-
         if (!Auth::user()->isActive()) {
             abort(403, '您的帳號尚未啟用，無法使用此功能。');
         }
@@ -47,9 +45,6 @@ class QueryPlaygroundController extends Controller {
      * Inertia + React 版本的 Query Playground 主頁。
      */
     public function appIndex(Request $request): InertiaResponse {
-        // 頁面已由 CBDB AIO Agent 取代而隱藏（config/query_playground.php）；功能與 POST 接口保留。
-        abort_unless(config('query_playground.page_enabled'), 404);
-
         if (!Auth::user()->isActive()) {
             abort(403, '您的帳號尚未啟用，無法使用此功能。');
         }
@@ -535,8 +530,7 @@ class QueryPlaygroundController extends Controller {
                 'success' => $request->input('success'),
                 'user_id' => $request->input('user_id'),
             ],
-            // 練習場頁面隱藏時沒有可返回的頁面（給了連結只會 404），前端據此不渲染返回鈕。
-            'playground_url' => config('query_playground.page_enabled') ? route('app.query-playground.index', [], false) : null,
+            'playground_url' => route('app.query-playground.index', [], false),
             'page_translations' => [
                 'query' => is_array($t = trans('query')) ? $t : [],
                 'operations' => is_array($t = trans('operations')) ? $t : [],

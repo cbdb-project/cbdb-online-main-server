@@ -215,7 +215,7 @@
 
 ### 3. Query Playground
 - 新功能只做在 React/Inertia 版。
-- 🔒 **主頁已隱藏**（被 CBDB AIO Agent 取代）：`config('query_playground.page_enabled')`（`QUERY_PLAYGROUND_PAGE_ENABLED`，預設 false）關閉時，`/query-playground` 與 `/app/query-playground` 兩個 GET 頁面回 404、側邊欄不列出；`/query-playground/*` 的 POST 後端接口與全部程式碼保留。設 `true`（並重跑 `config:cache`、reload 長駐進程）即可恢復。⚠️ 下面「目前最常接觸的模組」與 README 提到的 `/app/query-playground` 預設都是 404；NL 查詢記錄頁在隱藏時不顯示「返回練習場」鈕。
+- 🔒 **主頁只開 SQL 與 QBE 兩個分頁**（自然語言與歷史問答已被 CBDB AIO Agent 取代）：分頁由 `config('query_playground.modes')`（`QUERY_PLAYGROUND_MODES`，逗號分隔，預設 `sql,qbe`）決定，經 `QueryPlaygroundService::enabledModes()` 正規化（`sql` 一律包含、未知值忽略、依 `MODES` 排序）後以 `enabledModes` prop 傳給前端；前端只渲染開放的分頁，隱藏分頁的 `?mode=` 退回 SQL。隱藏只是不顯示——NL／QA 的 `/query-playground/*` POST 接口與全部程式碼保留，改 env（並重跑 `config:cache`、reload 長駐進程）即可恢復。（2026-12-11 曾整頁隱藏，`QUERY_PLAYGROUND_PAGE_ENABLED` 已移除、無作用。）
 - `/query-playground/*` API 仍為共用後端接口，修改時請同時檢查：
   - [app/Http/Controllers/QueryPlaygroundController.php](./app/Http/Controllers/QueryPlaygroundController.php)
   - [app/Services/QueryPlaygroundService.php](./app/Services/QueryPlaygroundService.php)

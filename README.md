@@ -63,7 +63,7 @@
 - **Node.js**: 22.x（建議搭配 npm 10）
 
 ### 前端構建現況
-- 主要互動頁面均為 **React/Inertia**（人物列表/檢視/詳情中樞、13 個編輯器、Codes、營運管理工具、認證頁等；Query Playground 頁面已隱藏、由 AIO Agent 取代，見 `QUERY_PLAYGROUND_PAGE_ENABLED`），React 元件在 `resources/js/inertia/**`。📌 遷移期的 feature flag（`config/migration_flags.php`、`migration_flag()`）已於 Blade 下架環節 4d-1 **整組移除**——沒有任何 runtime 回退鍵。
+- 主要互動頁面均為 **React/Inertia**（人物列表/檢視/詳情中樞、13 個編輯器、Codes、營運管理工具、認證頁等；Query Playground 只開 SQL 與 QBE 分頁、自然語言與歷史問答由 AIO Agent 取代，見 `QUERY_PLAYGROUND_MODES`），React 元件在 `resources/js/inertia/**`。📌 遷移期的 feature flag（`config/migration_flags.php`、`migration_flag()`）已於 Blade 下架環節 4d-1 **整組移除**——沒有任何 runtime 回退鍵。
 - **所有 legacy Blade 頁面已實體刪除**（環節 4a／4b-4）：舊 URL 只剩 302 導向 `/app` 對應頁、legacy 寫入端回 410 的 closure。**AdminLTE 3 (Bootstrap 4) 已於環節 5 完整下架**（5a layout 6 檔、5b 前端資產與 npm 相依）。🔴 **這批頁面已經沒有回退鍵了**：翻 migration flag 沒有效果，而 **`LEGACY_PAGE_RETIREMENT` 這個開關本身已於環節 4b-4c 移除**（middleware、config、Kernel 別名、env 變數全部刪除）。要回到 Blade 只能 git revert 並重新部署。**認證頁與首頁（`auth.*`／`welcome`）也已於環節 4c 實體刪除** —— 它們原本是最後一批「翻 flag 真的會渲染 Blade」的頁面，現在翻 `MIGRATION_FLAG_AUTH_*`／`MIGRATION_FLAG_WELCOME` 也**不再改變任何渲染**。人物編輯全套（`basicinformation.*`）與**唯讀頁**（`operations`／`dashboard`／`view`／`merge-preview`／`crowdsourcing`／`nl-query-logs`／`admin.audit-logs`／`admin.ai-fill-logs`）已**實體刪除**、無法回退（舊 URI 只剩 302 導向）。**表單／寫入頁（`codes` 全套／`manage`／`profile`／`admin.explainsql`／3 個 batch-load／`admin.cbdb-table-maintenance`／`admin.unidirectional-relationship-repair`）也已於環節 4b-4a／4b-4b 實體刪除**，同樣無法回退。逐條清單見 [docs/BLADE_RETIREMENT_STAGE3_ROUTE_MANIFEST.md](docs/BLADE_RETIREMENT_STAGE3_ROUTE_MANIFEST.md)。新功能一律只做在 React/Inertia 路徑。
 - 構建系統為 **Vite**；入口只有 3 個：`resources/js/inertia/app.tsx`（React/Inertia，全站互動頁）、
   `resources/js/historical-maps/app.js`、`resources/js/chgis-map/app.js`。

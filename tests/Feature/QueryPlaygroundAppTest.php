@@ -17,9 +17,6 @@ class QueryPlaygroundAppTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        // 頁面預設隱藏（config/query_playground.php）；這支測試驗證頁面本身，故開啟。
-        Config::set('query_playground.page_enabled', true);
-
         Config::set('codes.tables', [
             'DYNASTIES' => 'Dynasties Table',
             'ALTNAME_DATA' => 'Altname Data',
@@ -255,26 +252,61 @@ class QueryPlaygroundAppTest extends TestCase {
     }
 
     #[Test]
-    public function page_is_hidden_by_default_but_post_endpoints_keep_working() {
-        // 還原成設定檔的預設值（setUp 為了測頁面本身而開啟），鎖住「預設隱藏」。
-        Config::set('query_playground.page_enabled', (require base_path('config/query_playground.php'))['page_enabled']);
-        $this->assertFalse((bool) config('query_playground.page_enabled'));
+    public function page_shows_only_sql_and_qbe_tabs_by_default() {
+        // 還原成設定檔的預設值，鎖住「預設只開 SQL 與 QBE」。
+        Config::set('query_playground.modes', (require base_path('config/query_playground.php'))['modes']);
+        $this->assertSame(['sql', 'qbe'], config('query_playground.modes'));
 
-        $this->actingAs($this->adminUser)->get(route('app.query-playground.index'))->assertNotFound();
-        $this->actingAs($this->adminUser)->get(route('query-playground.index'))->assertNotFound();
+        $this->actingAs($this->adminUser)
+            ->get(route('app.query-playground.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('QueryPlayground/Index')
+                ->where('enabledModes', ['sql', 'qbe']));
 
-        // 功能保留：POST 接口不受開關影響（未過驗證時回 422 而非 404）。
+        // /query-playground 仍導向 React 版（保留 query string）。
+        $this->actingAs($this->adminUser)
+            ->get(route('query-playground.index', ['mode' => 'qbe']))
+            ->assertRedirect(route('app.query-playground.index', ['mode' => 'qbe']));
+    }
+
+    #[Test]
+    public function enabled_modes_always_include_sql_ignore_unknown_values_and_keep_canonical_order() {
+        Config::set('query_playground.modes', ['QA', 'bogus', ' nl ']);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('app.query-playground.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('enabledModes', ['sql', 'nl', 'qa']));
+
+        Config::set('query_playground.modes', []);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('app.query-playground.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('enabledModes', ['sql']));
+    }
+
+    #[Test]
+    public function hidden_tabs_keep_their_post_endpoints() {
+        Config::set('query_playground.modes', ['sql', 'qbe']);
+
+        // NL／QA 分頁隱藏只是前端不顯示；接口仍在（未過驗證時回 422 而非 404）。
+        $this->actingAs($this->adminUser)
+            ->postJson(route('query-playground.generate-from-nl'), [])
+            ->assertStatus(422);
+        $this->actingAs($this->adminUser)
+            ->postJson(route('query-playground.answer-from-nl'), [])
+            ->assertStatus(422);
         $this->actingAs($this->adminUser)
             ->postJson(route('query-playground.run'), [])
             ->assertStatus(422);
     }
 
     #[Test]
-    public function sidebar_omits_query_playground_when_hidden() {
-        Config::set('query_playground.page_enabled', false);
+    public function sidebar_lists_query_playground() {
         $json = json_encode(\App\Support\Navigation::tree($this->adminUser), JSON_UNESCAPED_SLASHES);
         $this->assertStringContainsString('/app/aio-agent', $json);
-        $this->assertStringNotContainsString('app\\/query-playground', $json);
-        $this->assertStringNotContainsString('/app/query-playground', $json);
+        $this->assertStringContainsString('/app/query-playground', $json);
     }
 }

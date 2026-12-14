@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import DashboardLayout from '../../Layouts/DashboardLayout';
-import ModeTabs, { type PlaygroundMode } from '../../components/QueryPlayground/ModeTabs';
+import ModeTabs, { isPlaygroundMode, type PlaygroundMode } from '../../components/QueryPlayground/ModeTabs';
 import SqlEditorPanel from '../../components/QueryPlayground/SqlEditorPanel';
 import QueryResultTable from '../../components/QueryPlayground/QueryResultTable';
 import QbeBuilder from '../../components/QueryPlayground/QbeBuilder';
@@ -27,6 +27,7 @@ interface PageProps {
     answerFromNlEndpoint: string;
     answerFromNlStreamEndpoint: string;
     qaMaxTurns: number;
+    enabledModes: PlaygroundMode[];
 }
 
 interface QueryResult {
@@ -50,17 +51,20 @@ export default function Index() {
         answerFromNlEndpoint,
         answerFromNlStreamEndpoint,
         qaMaxTurns,
+        enabledModes,
     } = props;
 
     const t = useTranslation('query');
 
+    // 只接受後端開放的分頁（config query_playground.modes）；隱藏分頁的 ?mode= 一律退回 SQL。
+    const resolveMode = useCallback((mode: string | null): PlaygroundMode => (
+        isPlaygroundMode(mode) && enabledModes.includes(mode) ? mode : 'sql'
+    ), [enabledModes]);
+
     // Determine initial mode from URL
-    const getInitialMode = (): PlaygroundMode => {
-        const params = new URLSearchParams(window.location.search);
-        const mode = params.get('mode');
-        if (mode === 'nl' || mode === 'qbe' || mode === 'qa') return mode;
-        return 'sql';
-    };
+    const getInitialMode = (): PlaygroundMode => (
+        resolveMode(new URLSearchParams(window.location.search).get('mode'))
+    );
 
     const [activeMode, setActiveMode] = useState<PlaygroundMode>(getInitialMode);
     const [sql, setSql] = useState(initialSql);
@@ -181,22 +185,26 @@ export default function Index() {
         updateUrl('sql', generatedSql);
     }, [updateUrl]);
 
+    // 網址帶著隱藏分頁的 ?mode=（例如舊的分享連結）時，載入後立即改寫成實際顯示的分頁，
+    // 避免使用者手動複製網址時把隱藏分頁帶出去。
+    useEffect(() => {
+        const urlMode = new URLSearchParams(window.location.search).get('mode');
+        if (urlMode !== null && urlMode !== activeMode) updateUrl(activeMode, sql);
+        // 只在掛載時檢查一次
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     // Handle browser back/forward
     useEffect(() => {
         const handlePopState = () => {
             const params = new URLSearchParams(window.location.search);
-            const mode = params.get('mode');
-            if (mode === 'nl' || mode === 'qbe' || mode === 'qa') {
-                setActiveMode(mode);
-            } else {
-                setActiveMode('sql');
-            }
+            setActiveMode(resolveMode(params.get('mode')));
             const urlSql = params.get('sql');
             if (urlSql) setSql(urlSql);
         };
         window.addEventListener('popstate', handlePopState);
         return () => window.removeEventListener('popstate', handlePopState);
-    }, []);
+    }, [resolveMode]);
 
     return (
         <DashboardLayout disableContentPadding>
@@ -212,7 +220,7 @@ export default function Index() {
                 </div>
 
                 {/* Mode Tabs */}
-                <ModeTabs activeMode={activeMode} onModeChange={handleModeChange} />
+                <ModeTabs activeMode={activeMode} onModeChange={handleModeChange} enabledModes={enabledModes} />
 
                 {/* Mode content */}
                 <div style={{

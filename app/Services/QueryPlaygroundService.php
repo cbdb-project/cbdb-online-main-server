@@ -61,7 +61,30 @@ class QueryPlaygroundService {
             // QA 模式多輪追問輪數上限（見 docs/QUERY_PLAYGROUND_QA_MULTITURN_PLAN.md 第 10 節）：
             // 前端一律讀取此 prop 判斷何時停用追問輸入框，不寫死數字，避免前後端上限不同步。
             'qaMaxTurns' => (int) config('query_playground.qa_max_turns', 5),
+            // 顯示哪些分頁（config query_playground.modes）；前端據此渲染分頁並過濾 ?mode=。
+            'enabledModes' => $this->enabledModes(),
         ];
+    }
+
+    /** 練習場全部分頁，依顯示順序。 */
+    public const MODES = ['sql', 'nl', 'qbe', 'qa'];
+
+    /**
+     * 依 config query_playground.modes 取出要顯示的分頁：未知值忽略、依 MODES 排序，
+     * 且 sql 一律包含（QBE「產生 SQL」會切回 SQL 分頁執行）。
+     *
+     * @return list<string>
+     */
+    public function enabledModes(): array {
+        $configured = array_map(
+            fn ($mode) => strtolower(trim((string) $mode)),
+            (array) config('query_playground.modes', ['sql', 'qbe'])
+        );
+
+        return array_values(array_filter(
+            self::MODES,
+            fn (string $mode) => $mode === 'sql' || in_array($mode, $configured, true)
+        ));
     }
 
     /**

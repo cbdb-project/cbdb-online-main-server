@@ -1,11 +1,15 @@
 <?php
 
 return [
-    // 主頁（/query-playground、/app/query-playground）是否對使用者開放。預設關閉：頁面已由
-    // CBDB AIO Agent（/app/aio-agent）取代，關閉時兩個 GET 頁面一律 404、側邊欄不再列出。
-    // 只隱藏「頁面」；/query-playground/* 的 POST 後端接口與程式碼都保留，設
-    // QUERY_PLAYGROUND_PAGE_ENABLED=true 即可恢復（需重跑 config:cache；若跑 Octane／PHP-FPM 長駐進程，還要 reload 才會讀到新值）。
-    'page_enabled' => env('QUERY_PLAYGROUND_PAGE_ENABLED', false),
+    // 主頁（/app/query-playground）顯示哪些分頁。可選值：sql（貼上 SQL 查詢）、qbe（以範例查詢）、
+    // nl（自然語言轉 SQL）、qa（歷史問答）。預設只開 sql 與 qbe：自然語言與歷史問答兩個分頁已由
+    // CBDB AIO Agent（/app/aio-agent）取代而隱藏，但它們的 /query-playground/* POST 接口與程式碼都保留。
+    // sql 一律開啟（QBE「產生 SQL」會切回 SQL 分頁執行），即使這裡沒列也會補上；未知值忽略。
+    // 改值後需重跑 config:cache；若跑 Octane／PHP-FPM 長駐進程，還要 reload 才會讀到新值。
+    'modes' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('QUERY_PLAYGROUND_MODES', 'sql,qbe'))
+    ))),
 
     'sse_heartbeat_seconds' => env('QUERY_PLAYGROUND_SSE_HEARTBEAT_SECONDS', 10),
     'sse_padding_bytes' => env('QUERY_PLAYGROUND_SSE_PADDING_BYTES', 2048),

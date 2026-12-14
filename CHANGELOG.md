@@ -4,13 +4,17 @@
 
 ## 2026-12
 
+### ↩️ SQL 查詢練習場恢復，只保留「SQL」與「QBE」兩個分頁
+- 頁面與側邊欄入口恢復（取代下面那次「整頁隱藏」）：貼上 SQL 查詢與以範例查詢（QBE）仍有需要，自然語言轉 SQL 與歷史問答兩個分頁則維持由 CBDB AIO Agent 取代而隱藏。
+- 分頁由 `QUERY_PLAYGROUND_MODES`（預設 `sql,qbe`；可選 `sql`／`nl`／`qbe`／`qa`，`sql` 一律開啟）決定；隱藏分頁的 `?mode=` 退回 SQL，POST 接口與程式碼保留。`QUERY_PLAYGROUND_PAGE_ENABLED` 已移除、無作用。NL 查詢記錄頁的「返回練習場」鈕恢復。
+
 ### ⬆️ 升級到 Laravel 13
 - `laravel/framework` 12.75 → 13.46，Symfony 元件 7.4 → 8.2；`composer.json` 的 PHP 下限改為 `^8.4`（鎖定的 Symfony 8.2 與 `lcobucci/jwt` 5.7 實際要求 ≥ 8.4.1；prod 為 8.4.28）。
 - 逐項對照官方升級指南：cache 前綴、session cookie 名稱在 `config/` 已寫死，升級**不會**讓使用者被登出或快取失效；未設 `cache.serializable_classes` 時沿用舊行為；CSRF 中介層（`PreventRequestForgery`）只是多放行 `Sec-Fetch-Site: same-origin`，無 token 的非瀏覽器請求行為不變；joined delete、空 `uniqueBy` upsert、`array_first`、`pagination::default` 等項目本專案未使用。
 - 驗證：PHPUnit 全套 3556 項通過、`scripts/oidc-e2e/run.sh` 19 項通過、`route:cache`／`config:cache` 正常。
 
-### 🙈 隱藏 SQL 查詢練習場頁面（已由 CBDB AIO Agent 取代）
-- `/query-playground` 與 `/app/query-playground` 預設回 404，側邊欄「專家工具」不再列出；`/query-playground/*` 的 POST 接口與程式碼全部保留。`QUERY_PLAYGROUND_PAGE_ENABLED=true`（重跑 `config:cache`）即可恢復。管理工具的「NL 查詢記錄」不受影響。
+### 🙈 隱藏 SQL 查詢練習場頁面（已由 CBDB AIO Agent 取代；已被上面那次部分還原）
+- `/query-playground` 與 `/app/query-playground` 預設回 404，側邊欄「專家工具」不再列出；`/query-playground/*` 的 POST 接口與程式碼全部保留。管理工具的「NL 查詢記錄」不受影響。
 
 ### ✨ 專家工具新增「CBDB AIO Agent」入口
 - 側邊欄「專家工具」的**第一項**，也是點開「專家工具」直接進入的頁面（原本進入 SQL 查詢練習場）。入口頁 `/app/aio-agent`（`app.aio-agent.index`）說明這是外部服務、以本站帳號登入，按鈕在同一分頁跳轉到 AIO Agent（`rel="noopener noreferrer"`）。

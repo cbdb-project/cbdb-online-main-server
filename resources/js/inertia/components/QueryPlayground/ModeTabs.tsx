@@ -3,9 +3,17 @@ import { useTranslation } from '../../hooks/useTranslation';
 
 export type PlaygroundMode = 'sql' | 'nl' | 'qbe' | 'qa';
 
+export const ALL_MODES: readonly PlaygroundMode[] = ['sql', 'nl', 'qbe', 'qa'];
+
+export function isPlaygroundMode(value: unknown): value is PlaygroundMode {
+    return typeof value === 'string' && (ALL_MODES as readonly string[]).includes(value);
+}
+
 interface Props {
     activeMode: PlaygroundMode;
     onModeChange: (mode: PlaygroundMode) => void;
+    /** 要顯示的分頁（後端 config query_playground.modes）；未給時全部顯示。 */
+    enabledModes?: readonly PlaygroundMode[];
 }
 
 const MODE_ICONS: Record<PlaygroundMode, string> = {
@@ -15,7 +23,7 @@ const MODE_ICONS: Record<PlaygroundMode, string> = {
     qa: '📖',
 };
 
-export default function ModeTabs({ activeMode, onModeChange }: Props) {
+export default function ModeTabs({ activeMode, onModeChange, enabledModes = ALL_MODES }: Props) {
     const t = useTranslation('query');
 
     const modes = useMemo(() => [
@@ -23,7 +31,7 @@ export default function ModeTabs({ activeMode, onModeChange }: Props) {
         { key: 'nl'  as PlaygroundMode, label: t('mode_nl'),  icon: MODE_ICONS.nl  },
         { key: 'qbe' as PlaygroundMode, label: t('mode_qbe'), icon: MODE_ICONS.qbe },
         { key: 'qa'  as PlaygroundMode, label: t('mode_qa'),  icon: MODE_ICONS.qa  },
-    ], [t]);
+    ].filter(({ key }) => enabledModes.includes(key)), [t, enabledModes]);
 
     return (
         <div style={{ display: 'flex', gap: 0, borderBottom: '2px solid var(--border)' }}>
@@ -32,6 +40,7 @@ export default function ModeTabs({ activeMode, onModeChange }: Props) {
                 return (
                     <button
                         key={key}
+                        type="button"
                         onClick={() => onModeChange(key)}
                         style={{
                             padding: '10px 20px',

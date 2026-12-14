@@ -67,6 +67,9 @@ export default function Index() {
     );
 
     const [activeMode, setActiveMode] = useState<PlaygroundMode>(getInitialMode);
+    // 非同步查詢完成時要讀「當下」的分頁，而不是送出請求時閉包捕獲的值。
+    const activeModeRef = useRef(activeMode);
+    activeModeRef.current = activeMode;
     const [sql, setSql] = useState(initialSql);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -83,7 +86,8 @@ export default function Index() {
         if (newSql && newSql !== 'SELECT * FROM DYNASTIES') params.set('sql', newSql);
         const queryString = params.toString();
         const url = pageUrl + (queryString ? `?${queryString}` : '');
-        window.history.replaceState({}, '', url);
+        // 保留現有 history.state（Inertia 的頁面狀態），否則前進／後退回到這一筆時無法還原頁面。
+        window.history.replaceState(window.history.state, '', url);
     }, [pageUrl]);
 
     const handleModeChange = useCallback((mode: PlaygroundMode) => {
@@ -135,8 +139,8 @@ export default function Index() {
                 hasMore: data.has_more || false,
             });
 
-            // Update URL with current SQL
-            updateUrl(activeMode, targetSql);
+            // Update URL with current SQL（分頁取當下值：等待期間使用者可能已切到 QBE）
+            updateUrl(activeModeRef.current, targetSql);
 
             // Scroll to results
             setTimeout(() => {
@@ -149,7 +153,7 @@ export default function Index() {
         } finally {
             setLoading(false);
         }
-    }, [sql, runEndpoint, activeMode, updateUrl]);
+    }, [sql, runEndpoint, updateUrl]);
 
     const handlePageChange = useCallback((page: number) => {
         executeQuery(sql, page);

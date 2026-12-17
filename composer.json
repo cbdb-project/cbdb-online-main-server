@@ -11,7 +11,7 @@
         "frankslin/opencc-pinyin": "^1.0",
         "guzzlehttp/guzzle": "^7.2",
         "inertiajs/inertia-laravel": "^3.5",
-        "jeremy379/laravel-openid-connect": "^3.3.0",
+        "jeremy379/laravel-openid-connect": "^4.0.0",
         "laracasts/flash": "^3.0",
         "laravel/framework": "^13.0",
         "laravel/mcp": "^1.1.2",

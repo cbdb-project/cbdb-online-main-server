@@ -197,6 +197,16 @@ class BuildSqliteLatestTest extends TestCase {
     }
 
     #[Test]
+    public function a_metadata_name_equal_to_the_source_name_is_refused(): void {
+        // 否則 metadata 會寫在裁減好的資料庫上，命令卻回報成功。
+        $this->assertNotSame(0, $this->runCommand([
+            '--metadata' => $this->dir . '/elsewhere/cbdb_20261219.sqlite3',
+            '--max-persons' => '3',
+        ]));
+        $this->assertSame([], glob($this->outDir . '/*'));
+    }
+
+    #[Test]
     public function a_missing_source_fails_without_creating_it(): void {
         $missing = $this->dir . '/work/nope.sqlite3';
 

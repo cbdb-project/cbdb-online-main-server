@@ -73,8 +73,8 @@ class WeeklyScriptLatestPersonLimitTest extends TestCase {
     /**
      * @return array{code:int, output:string, log:string, capture:string, public:string, work:string}
      */
-    private function runWeeklyScript(bool $trim): array {
-        $key = $trim ? 'trim' : 'full';
+    private function runWeeklyScript(bool $trim, int $latestAssertExit = 0): array {
+        $key = ($trim ? 'trim' : 'full') . '-' . $latestAssertExit;
         if (isset(self::$runs[$key])) {
             return self::$runs[$key];
         }
@@ -112,6 +112,7 @@ class WeeklyScriptLatestPersonLimitTest extends TestCase {
             '    exit 0 ;;',
             '  *cbdb:assert-sqlite-release-scope*)',
             '    if [ ! -f "${pos[0]}" ]; then echo "stub: 自檢目標檔不存在: ${pos[0]}" >&2; exit 3; fi',
+            '    case "${pos[0]}" in */latest_*) exit "${STUB_LATEST_ASSERT_EXIT:-0}" ;; esac',
             '    exit 0 ;;',
             '  *db:export-to-sqlite*)',
             '    if [ -n "$out" ]; then printf "FULL" > "$out"; fi',
@@ -145,6 +146,7 @@ class WeeklyScriptLatestPersonLimitTest extends TestCase {
             'export PATH="$STUB_DIR:$PATH"',
             'export STUB_LOG="' . $dir . '/php-calls.log"',
             'export STUB_TRIM=' . ($trim ? '1' : '0'),
+            'export STUB_LATEST_ASSERT_EXIT=' . $latestAssertExit,
             'export OUTPUT_DIR="' . $dir . '/work"',
             'export CBDB_RELEASE_PUBLIC_DIR="' . $dir . '/public"',
             'export HF_CAPTURE="' . $dir . '/capture"',
@@ -218,7 +220,17 @@ class WeeklyScriptLatestPersonLimitTest extends TestCase {
         $this->assertGreaterThan($buildAt, $trimmedAssertAt);
 
         // 輸出目錄不能是匯出檔所在目錄（命令也會拒絕，這裡確認腳本本身就沒這樣傳）。
-        $this->assertMatchesRegularExpression('#cbdb:build-sqlite-latest \S+/work/cbdb_\d{8}\.sqlite3 \S+/work/latest_\d{8} --metadata=\S+/work/cbdb_\d{8}\.json#', $calls[$buildAt]);
+        $this->assertMatchesRegularExpression('#cbdb:build-sqlite-latest \S+/work/cbdb_\d{8}\.sqlite3 \S+/work/latest_\d{8}\.\w+ --metadata=\S+/work/cbdb_\d{8}\.json#', $calls[$buildAt]);
+    }
+
+    #[Test]
+    public function a_failing_self_check_on_the_trimmed_file_aborts_before_upload(): void {
+        $run = $this->runWeeklyScript(true, 1);
+
+        $this->assertStringContainsString('/latest_', $run['log'], '裁減版的產物自檢沒有被呼叫——測試不成立');
+        $this->assertNotSame(0, $run['code'], "裁減版自檢失敗時腳本必須非零結束。輸出：\n" . $run['output']);
+        $this->assertSame([], glob($run['capture'] . '/*') ?: [], '自檢失敗時不得上傳任何東西');
+        $this->assertFileDoesNotExist($run['public'] . '/latest.zip');
     }
 
     #[Test]

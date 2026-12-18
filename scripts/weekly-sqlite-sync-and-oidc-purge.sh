@@ -215,9 +215,8 @@ echo "壓縮完成，檔案大小: $FILE_SIZE"
 # 完整版 $SQLITE_FILE／$ZIP_FILE／$META_FILE 不會被修改：它們是 history/ 與 metadata/ 的內容。
 echo ""
 echo "[latest] 檢查 BIOG_MAIN 人數上限..."
-LATEST_DIR="${WORK_DIR}/latest_${DATE_SUFFIX}"
-rm -rf "$LATEST_DIR"
-mkdir -p "$LATEST_DIR"
+# 每次執行用自己的目錄（mktemp），cleanup 只會刪自己這一次的，不會波及同一天的另一次執行。
+LATEST_DIR=$(mktemp -d "${WORK_DIR}/latest_${DATE_SUFFIX}.XXXXXX")
 # SQLITE_TMPDIR：VACUUM 的暫存資料庫放在同一個目錄（同一個檔案系統、隨 cleanup 一起刪），不落到 /tmp。
 SQLITE_TMPDIR="$LATEST_DIR" php artisan cbdb:build-sqlite-latest "$SQLITE_FILE" "$LATEST_DIR" --metadata="$META_FILE" --no-interaction
 
@@ -257,10 +256,16 @@ cp "$LATEST_ZIP" "${HF_STAGE_DIR}/latest.zip"
 if [ -f "$META_FILE" ]; then
     mkdir -p "${HF_STAGE_DIR}/metadata/${META_MONTH}"
     cp "$META_FILE" "${HF_STAGE_DIR}/${META_PATH}"
-    cp "$LATEST_META" "${HF_STAGE_DIR}/latest.json"
-    echo "上傳 ${HF_ZIP_PATH}、latest.zip、${META_PATH}、latest.json..."
+    echo "上傳 ${HF_ZIP_PATH}、latest.zip、${META_PATH}..."
 else
-    echo "警告: 找不到 metadata 檔案 $META_FILE，僅上傳 ${HF_ZIP_PATH} 與 latest.zip"
+    echo "警告: 找不到 metadata 檔案 $META_FILE，不上傳 ${META_PATH}"
+fi
+# latest.json 跟著 latest.zip 走：裁減版即使在完整版沒有 metadata 時也有自己的 metadata。
+if [ -f "$LATEST_META" ]; then
+    cp "$LATEST_META" "${HF_STAGE_DIR}/latest.json"
+    echo "上傳 latest.json..."
+else
+    echo "警告: 沒有 latest 的 metadata，不上傳 latest.json"
 fi
 
 # 上傳整個目錄（所有檔案在同一個 commit）

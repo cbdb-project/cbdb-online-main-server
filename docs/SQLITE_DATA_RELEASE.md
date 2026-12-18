@@ -72,13 +72,14 @@ Metadata 內容包含：
   | --- | --- | --- |
   | `history/cbdb_YYYYMM/cbdb_YYYYMMDD.zip` | 完整版 | 完整版 |
   | `metadata/YYYY-MM/YYYY-MM-DD.json` | 完整版的 metadata | 完整版的 metadata |
-  | `latest.zip`、`public/latest.zip` | 裁減版（zip 內檔名不變，仍是 `cbdb_YYYYMMDD.sqlite3`／`.json`） | 與 history 相同 |
+  | `latest.zip`、`public/latest.zip` | 裁減版（zip 內檔名不變，仍是 `cbdb_YYYYMMDD.sqlite3`／`.json`；其中的 `.json` 是裁減版的 metadata，不是 history 那份） | 與 history 相同 |
   | `latest.json` | 裁減版的 metadata | 與 metadata/ 相同 |
 
 - 裁減版的 metadata：`sha256` 是**裁減後**那個檔案的、`huggingface_path` 為 `latest.zip`；另有 `biog_main_trimmed`（`max_persons`、`original_count`、`kept_count`、`removed_count`、`kept_max_personid`、`rule`）與 `full_release`（完整版的檔名、`sha256`、`biog_main_count`、`huggingface_path`／`huggingface_url`）。
 - 裁減版上傳前同樣過一次 `cbdb:assert-sqlite-release-scope`。
 - fail-closed：上限不是非負整數（例如 `abc`、`-5`）、來源檔沒有 `BIOG_MAIN`、裁減後人數不等於上限，命令都以非零結束，`set -e` 讓整次釋出中止（**history 那週也不會上傳**）。設錯時寧可不發，也不悄悄發出一份未裁減的 latest。
-- 磁碟：裁減時 `db-data/` 會多一份完整 SQLite 的複本，`VACUUM` 期間還需要約同樣大小的暫存空間；腳本結束時（含失敗）由 cleanup trap 刪除。
+- 磁碟：裁減時 `db-data/` 除了完整版 SQLite 與 zip，還會有一份完整 SQLite 的複本（S），`VACUUM` 期間再多一份約裁減後大小（S′）的暫存資料庫；峰值約「完整版 SQLite＋完整版 zip＋S＋S′」。為了不讓它更高：複本關掉 rollback journal（`PRAGMA journal_mode = OFF`，複本失敗就整份刪掉）、`VACUUM` 的暫存以 `SQLITE_TMPDIR` 指到 `db-data/latest_YYYYMMDD/`（不落到 `/tmp`）、裁減版壓成 zip 後立刻刪掉。之後 `hf upload` 的暫存目錄（`mktemp -d`）還會放兩份 zip。剩餘的在腳本結束時（含失敗）由 cleanup trap 刪除。磁碟不夠時是 fail-closed：該週整次不釋出。
+- 上限值：`env()` 會把 `true`／`false` 轉成布林，這類值一律視為設定錯誤（而不是 `"1"`）。
 - 測試：[tests/Feature/BuildSqliteLatestTest.php](../tests/Feature/BuildSqliteLatestTest.php)（命令本身）、[tests/Feature/WeeklyScriptLatestPersonLimitTest.php](../tests/Feature/WeeklyScriptLatestPersonLimitTest.php)（以假的 `php`／`zip`／`hf` 實跑整份週腳本，比對每個上傳路徑的內容）。
 
 ## 釋出範圍契約：只匯出 allowlist 內的 CBDB 資料表

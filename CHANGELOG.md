@@ -4,6 +4,12 @@
 
 ## 2026-12
 
+### ✂️ 每週 SQLite 釋出：latest 可設 BIOG_MAIN 人數上限，history 不動
+- 新增 `.env` 設定 `SQLITE_LATEST_MAX_PERSONS`（`config/sqlite_release.php`；留空或 0＝不限制，預設）。`BIOG_MAIN` 人數超過上限時，`latest.zip`／`latest.json`／`public/latest.zip` 改用裁減版：只保留 `c_personid` 最小的 N 人，**只刪 `BIOG_MAIN`**，其他表不動；`history/` 與 `metadata/` 仍是完整匯出。（目前完整匯出是 649,533 人。）
+- 新命令 `cbdb:build-sqlite-latest` 在複本上裁減後 `VACUUM`，並寫出 latest 專用 metadata（`sha256` 為裁減版的，另附 `biog_main_trimmed` 與 `full_release`）；裁減版上傳前同樣過產物自檢。上限設成非整數時整次釋出失敗，不會悄悄發出未裁減的 latest。**改了 `.env` 要重跑 `config:cache`。**
+- `weekly-sqlite-sync-and-oidc-purge.sh` 的工作目錄改為跟著 `OUTPUT_DIR`（與 `export-daily-sqlite.sh` 一致；prod cron 不設，仍是 `db-data/`）。
+- 說明：`docs/SQLITE_DATA_RELEASE.md`；測試 `BuildSqliteLatestTest`、`WeeklyScriptLatestPersonLimitTest`（實跑週腳本）。
+
 ### ↩️ SQL 查詢練習場恢復，只保留「SQL」與「QBE」兩個分頁
 - 頁面與側邊欄入口恢復（取代下面那次「整頁隱藏」）：貼上 SQL 查詢與以範例查詢（QBE）仍有需要，自然語言轉 SQL 與歷史問答兩個分頁則維持由 CBDB AIO Agent 取代而隱藏。
 - 分頁由 `QUERY_PLAYGROUND_MODES`（預設 `sql,qbe`；可選 `sql`／`nl`／`qbe`／`qa`，`sql` 一律開啟）決定；隱藏分頁的 `?mode=` 退回 SQL，POST 接口與程式碼保留。`QUERY_PLAYGROUND_PAGE_ENABLED` 已移除、無作用。NL 查詢記錄頁的「返回練習場」鈕恢復。

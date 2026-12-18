@@ -86,6 +86,12 @@ class BuildSqliteLatest extends Command {
 
         $target = rtrim($outputDir, '/\\') . DIRECTORY_SEPARATOR . basename($source);
         $metadataTarget = rtrim($outputDir, '/\\') . DIRECTORY_SEPARATOR . $this->metadataFilename($source);
+        if (basename($metadataTarget) === basename($target)) {
+            // 否則寫 metadata 會蓋掉剛裁減好的資料庫，命令卻回報成功。
+            $this->error('✗ --metadata 的檔名不得與來源 SQLite 檔名相同');
+
+            return self::FAILURE;
+        }
         foreach ([$target, $metadataTarget] as $path) {
             if (file_exists($path)) {
                 $this->error(sprintf('✗ 輸出檔已存在，拒絕覆寫: %s', $path));
@@ -139,7 +145,9 @@ class BuildSqliteLatest extends Command {
             ]);
 
             $json = json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            if ($json === false || file_put_contents($metadataTarget, $json . "\n") === false) {
+            $json = $json === false ? false : $json . "\n";
+            // 部分寫入也算失敗（file_put_contents 可能回傳小於內容長度的位元組數）。
+            if ($json === false || file_put_contents($metadataTarget, $json) !== strlen($json)) {
                 throw new \RuntimeException(sprintf('寫入 metadata 失敗: %s', $metadataTarget));
             }
         } catch (\Throwable $e) {

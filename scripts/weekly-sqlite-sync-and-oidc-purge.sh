@@ -5,8 +5,10 @@
 # 功能：
 #   1. 執行 export-daily-sqlite.sh 匯出資料庫
 #   2. 壓縮為 cbdb_YYYYMMDD.zip（zip 內為平面檔名）
-#   3. 上傳到 HuggingFace datasets/cbdb/cbdb-sqlite
-#   4. （附帶）php artisan passport:purge --expired --hours=24，失敗不影響釋出
+#   3. 若設了 SQLITE_LATEST_MAX_PERSONS 且 BIOG_MAIN 超量，另產生裁減版給 latest.zip／latest.json
+#      （history/ 與 metadata/ 一律是完整版，見 docs/SQLITE_DATA_RELEASE.md）
+#   4. 上傳到 HuggingFace datasets/cbdb/cbdb-sqlite
+#   5. （附帶）php artisan passport:purge --expired --hours=24，失敗不影響釋出
 #
 # 前置要求：
 #   - zip (zip 命令)
@@ -108,8 +110,11 @@ check_requirements
 # 設定
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-WORK_DIR="${PROJECT_ROOT}/db-data"
-PUBLIC_DIR="${PROJECT_ROOT}/public"
+# OUTPUT_DIR 與 export-daily-sqlite.sh 共用（兩邊必須指向同一處，否則這裡找不到匯出檔）；
+# CBDB_RELEASE_PUBLIC_DIR 只給測試用。prod cron 兩者都不設，就是 db-data/ 與 public/。
+WORK_DIR="${OUTPUT_DIR:-${PROJECT_ROOT}/db-data}"
+export OUTPUT_DIR="$WORK_DIR"
+PUBLIC_DIR="${CBDB_RELEASE_PUBLIC_DIR:-${PROJECT_ROOT}/public}"
 HF_DATASET_REPO="cbdb/cbdb-sqlite"
 HF_STAGE_DIR=$(mktemp -d)
 
@@ -133,6 +138,10 @@ cleanup() {
     if [ -n "$META_FILE" ] && [ -f "$META_FILE" ]; then
         echo "刪除原始 metadata: $META_FILE"
         rm -f "$META_FILE"
+    fi
+    if [ -n "$LATEST_DIR" ] && [ -d "$LATEST_DIR" ]; then
+        echo "刪除 latest 裁減版暫存: $LATEST_DIR"
+        rm -rf "$LATEST_DIR"
     fi
 }
 trap cleanup EXIT
@@ -193,6 +202,34 @@ fi
 FILE_SIZE=$(ls -lh "$ZIP_FILE" | awk '{print $5}')
 echo "壓縮完成，檔案大小: $FILE_SIZE"
 
+# latest 版本：BIOG_MAIN 人數上限（SQLITE_LATEST_MAX_PERSONS，見 config/sqlite_release.php）。
+# 命令只在需要裁減時才在 LATEST_DIR 寫出裁減版（檔名與完整版相同）＋ latest 專用 metadata；
+# 不需要時什麼都不寫，latest 就沿用完整版。上限設錯（非整數）時命令非零，set -e 直接中止。
+# 完整版 $SQLITE_FILE／$ZIP_FILE／$META_FILE 不會被修改：它們是 history/ 與 metadata/ 的內容。
+echo ""
+echo "[latest] 檢查 BIOG_MAIN 人數上限..."
+LATEST_DIR="${WORK_DIR}/latest_${DATE_SUFFIX}"
+rm -rf "$LATEST_DIR"
+mkdir -p "$LATEST_DIR"
+php artisan cbdb:build-sqlite-latest "$SQLITE_FILE" "$LATEST_DIR" --metadata="$META_FILE" --no-interaction
+
+LATEST_SQLITE="${LATEST_DIR}/$(basename "$SQLITE_FILE")"
+if [ -f "$LATEST_SQLITE" ]; then
+    # 裁減版也是要公開的檔案，同樣過一次產物自檢（裸呼叫 + set -e）。
+    php artisan cbdb:assert-sqlite-release-scope "$LATEST_SQLITE" --no-interaction
+
+    LATEST_META="${LATEST_DIR}/$(basename "$META_FILE")"
+    LATEST_ZIP="${LATEST_DIR}/latest.zip"
+    zip -j -9 "$LATEST_ZIP" "$LATEST_SQLITE" "$LATEST_META" > /dev/null
+    LATEST_SIZE=$(ls -lh "$LATEST_ZIP" | awk '{print $5}')
+    echo "latest 為裁減版，檔案大小: $LATEST_SIZE"
+else
+    LATEST_ZIP="$ZIP_FILE"
+    LATEST_META="$META_FILE"
+    LATEST_SIZE="$FILE_SIZE"
+    echo "latest 與 history 相同"
+fi
+
 # Step 4: 上傳到 HuggingFace
 echo ""
 echo "[4/4] 上傳到 HuggingFace ${HF_DATASET_REPO}..."
@@ -205,12 +242,12 @@ META_PATH="metadata/${META_MONTH}/${META_DATE}.json"
 # 準備暫存目錄，模擬 repo 內的檔案結構
 mkdir -p "${HF_STAGE_DIR}/history/${HF_MONTH}"
 cp "$ZIP_FILE" "${HF_STAGE_DIR}/${HF_ZIP_PATH}"
-cp "$ZIP_FILE" "${HF_STAGE_DIR}/latest.zip"
+cp "$LATEST_ZIP" "${HF_STAGE_DIR}/latest.zip"
 
 if [ -f "$META_FILE" ]; then
     mkdir -p "${HF_STAGE_DIR}/metadata/${META_MONTH}"
     cp "$META_FILE" "${HF_STAGE_DIR}/${META_PATH}"
-    cp "$META_FILE" "${HF_STAGE_DIR}/latest.json"
+    cp "$LATEST_META" "${HF_STAGE_DIR}/latest.json"
     echo "上傳 ${HF_ZIP_PATH}、latest.zip、${META_PATH}、latest.json..."
 else
     echo "警告: 找不到 metadata 檔案 $META_FILE，僅上傳 ${HF_ZIP_PATH} 與 latest.zip"
@@ -227,7 +264,7 @@ SYNC_STATUS="已上傳"
 echo ""
 echo "將 latest.zip 複製到 public 目錄..."
 mkdir -p "$PUBLIC_DIR"
-cp "$ZIP_FILE" "${PUBLIC_DIR}/latest.zip"
+cp "$LATEST_ZIP" "${PUBLIC_DIR}/latest.zip"
 
 echo ""
 echo "================================================"
@@ -235,7 +272,7 @@ echo "同步完成!"
 echo "================================================"
 echo "目標: https://huggingface.co/datasets/${HF_DATASET_REPO}"
 echo "狀態: $SYNC_STATUS"
-echo "檔案大小: $FILE_SIZE"
+echo "檔案大小: $FILE_SIZE（history）／$LATEST_SIZE（latest）"
 echo "時間: $(date '+%Y-%m-%d %H:%M:%S')"
 echo "================================================"
 

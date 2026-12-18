@@ -235,5 +235,6 @@ bash scripts/export-daily-sqlite.sh
 1. **前置檢查**：確認 `zip`、`hf` 已安裝且 HuggingFace 認證有效
 2. **匯出數據庫**：呼叫 `export-daily-sqlite.sh` 產生 `cbdb_YYYYMMDD.sqlite3` 與 `cbdb_YYYYMMDD.json`
 3. **壓縮檔案**：產生 `cbdb_YYYYMMDD.zip`（zip 內使用平面檔名，不包含絕對路徑）
-4. **上傳到 HuggingFace**：將 `history/cbdb_YYYYMM/cbdb_YYYYMMDD.zip`、`latest.zip`、`metadata/YYYY-MM/YYYY-MM-DD.json` 及 `latest.json`（metadata 副本）以單一 commit 上傳至數據集倉庫
-5. **清理**：刪除所有臨時檔案（包括原始 SQLite 匯出檔與 metadata）
+4. **latest 人數上限（選用）**：`.env` 設了 `SQLITE_LATEST_MAX_PERSONS` 且 `BIOG_MAIN` 超量時，另產生一份只保留 `c_personid` 最小 N 人的裁減版，作為 `latest.zip`／`latest.json`／`public/latest.zip`；`history/` 與 `metadata/` 仍是完整版（詳見 [docs/SQLITE_DATA_RELEASE.md](docs/SQLITE_DATA_RELEASE.md)）
+5. **上傳到 HuggingFace**：將 `history/cbdb_YYYYMM/cbdb_YYYYMMDD.zip`、`latest.zip`、`metadata/YYYY-MM/YYYY-MM-DD.json` 及 `latest.json`（latest 的 metadata）以單一 commit 上傳至數據集倉庫
+6. **清理**：刪除所有臨時檔案（包括原始 SQLite 匯出檔與 metadata）

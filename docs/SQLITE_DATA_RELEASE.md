@@ -57,6 +57,29 @@ Metadata 內容包含：
 - 上傳至 HuggingFace 指定路徑。
 - 在 HuggingFace 根目錄更新 `latest.zip` 與 `latest.json`。
 - 將當日 zip 複製為 `public/latest.zip`。
+- 若有設定 latest 人數上限且超量，上面兩項 latest 改用裁減版（見下一節）。
+
+## latest 的 BIOG_MAIN 人數上限（`SQLITE_LATEST_MAX_PERSONS`）
+
+`latest.zip` 可以只帶部分人物，`history/` 則永遠是完整匯出。
+
+- 設定：`.env` 的 `SQLITE_LATEST_MAX_PERSONS`（`config/sqlite_release.php` 的 `latest_max_persons`）。留空或 `0`＝不限制（預設，與加入此設定前的行為相同）。**改了之後要重跑 `php artisan config:cache`**，否則週六的腳本讀到的是快取裡的舊值。
+- 執行：`weekly-sqlite-sync-and-oidc-purge.sh` 在壓好完整版 zip 之後呼叫 `php artisan cbdb:build-sqlite-latest`（實作於 [app/Console/Commands/BuildSqliteLatest.php](../app/Console/Commands/BuildSqliteLatest.php)）。`BIOG_MAIN` 人數超過上限時，命令在 `db-data/latest_YYYYMMDD/` 複製一份完整版，刪除後 `VACUUM`，再寫出 latest 專用的 metadata；人數沒超過或未設上限時什麼都不寫，latest 就沿用完整版。
+- 裁減規則：保留 `c_personid`（依數值排序）**最小的 N 人**，刪除其餘。**只刪 `BIOG_MAIN`**：其他表裡指向被刪人物的列照樣保留（釋出檔本來就不帶外鍵約束），所以 latest 裡會有找不到 `BIOG_MAIN` 列的 `c_personid`。
+- 各路徑的內容：
+
+  | 路徑 | 有裁減時 | 沒裁減時 |
+  | --- | --- | --- |
+  | `history/cbdb_YYYYMM/cbdb_YYYYMMDD.zip` | 完整版 | 完整版 |
+  | `metadata/YYYY-MM/YYYY-MM-DD.json` | 完整版的 metadata | 完整版的 metadata |
+  | `latest.zip`、`public/latest.zip` | 裁減版（zip 內檔名不變，仍是 `cbdb_YYYYMMDD.sqlite3`／`.json`） | 與 history 相同 |
+  | `latest.json` | 裁減版的 metadata | 與 metadata/ 相同 |
+
+- 裁減版的 metadata：`sha256` 是**裁減後**那個檔案的、`huggingface_path` 為 `latest.zip`；另有 `biog_main_trimmed`（`max_persons`、`original_count`、`kept_count`、`removed_count`、`kept_max_personid`、`rule`）與 `full_release`（完整版的檔名、`sha256`、`biog_main_count`、`huggingface_path`／`huggingface_url`）。
+- 裁減版上傳前同樣過一次 `cbdb:assert-sqlite-release-scope`。
+- fail-closed：上限不是非負整數（例如 `abc`、`-5`）、來源檔沒有 `BIOG_MAIN`、裁減後人數不等於上限，命令都以非零結束，`set -e` 讓整次釋出中止（**history 那週也不會上傳**）。設錯時寧可不發，也不悄悄發出一份未裁減的 latest。
+- 磁碟：裁減時 `db-data/` 會多一份完整 SQLite 的複本，`VACUUM` 期間還需要約同樣大小的暫存空間；腳本結束時（含失敗）由 cleanup trap 刪除。
+- 測試：[tests/Feature/BuildSqliteLatestTest.php](../tests/Feature/BuildSqliteLatestTest.php)（命令本身）、[tests/Feature/WeeklyScriptLatestPersonLimitTest.php](../tests/Feature/WeeklyScriptLatestPersonLimitTest.php)（以假的 `php`／`zip`／`hf` 實跑整份週腳本，比對每個上傳路徑的內容）。
 
 ## 釋出範圍契約：只匯出 allowlist 內的 CBDB 資料表
 
@@ -100,7 +123,7 @@ Metadata 內容包含：
 ## 注意事項
 
 - 若 `db-data/cbdb_YYYYMMDD.json` 不存在，zip 內只會包含 SQLite 檔案。
-- `public/latest.zip` 會被覆寫為當日釋出檔案。
+- `public/latest.zip` 會被覆寫為當日釋出檔案（有設人數上限且超量時是裁減版）。
 - 若需調整上傳路徑或命名，請同步更新：
   - `scripts/export-daily-sqlite.sh`
   - `scripts/weekly-sqlite-sync-and-oidc-purge.sh`

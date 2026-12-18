@@ -249,6 +249,29 @@ class WeeklyScriptLatestPersonLimitTest extends TestCase {
     }
 
     #[Test]
+    public function the_default_output_dir_handed_to_the_export_is_relative(): void {
+        // db:export-to-sqlite 以 base_path() 解析 --output：若週腳本在 prod（不設 OUTPUT_DIR）把
+        // 絕對路徑傳給匯出，檔案會落在 <專案>/<絕對路徑>，自檢找不到而中止（2026-12-18 prod 試跑）。
+        // 上面幾條測試用假的 php、且自己傳絕對 OUTPUT_DIR，看不到這件事，所以這裡只用 bash
+        // 執行腳本裡決定 OUTPUT_DIR／WORK_DIR 的那一段，在「未設定」的情況下檢查結果。
+        $bash = $this->findBash();
+        if ($bash === null) {
+            $this->markTestSkipped('找不到可用的 bash');
+        }
+
+        $source = str_replace("\r\n", "\n", (string) file_get_contents(base_path('scripts/weekly-sqlite-sync-and-oidc-purge.sh')));
+        $this->assertSame(1, preg_match('/^export OUTPUT_DIR=.*?^esac$/ms', $source, $m), '找不到決定 OUTPUT_DIR／WORK_DIR 的區段');
+
+        $snippet = sys_get_temp_dir() . '/cbdb-weekly-outdir-' . getmypid() . '.sh';
+        file_put_contents($snippet, "unset OUTPUT_DIR\nPROJECT_ROOT=/srv/app\n" . $m[0] . "\necho \"\$OUTPUT_DIR|\$WORK_DIR\"\n");
+        $output = [];
+        exec(escapeshellarg($bash) . ' ' . escapeshellarg($this->posix($snippet)) . ' 2>&1', $output);
+        @unlink($snippet);
+
+        $this->assertSame(['db-data|/srv/app/db-data'], $output, '未設 OUTPUT_DIR 時，交給匯出的必須是相對路徑 db-data');
+    }
+
+    #[Test]
     public function the_working_copies_are_cleaned_up(): void {
         foreach ([true, false] as $trim) {
             $run = $this->runWeeklyScript($trim);

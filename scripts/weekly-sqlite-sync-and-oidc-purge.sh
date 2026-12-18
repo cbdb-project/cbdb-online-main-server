@@ -110,10 +110,16 @@ check_requirements
 # 設定
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-# OUTPUT_DIR 與 export-daily-sqlite.sh 共用（兩邊必須指向同一處，否則這裡找不到匯出檔）；
-# CBDB_RELEASE_PUBLIC_DIR 只給測試用。prod cron 兩者都不設，就是 db-data/ 與 public/。
-WORK_DIR="${OUTPUT_DIR:-${PROJECT_ROOT}/db-data}"
-export OUTPUT_DIR="$WORK_DIR"
+# OUTPUT_DIR 與 export-daily-sqlite.sh 共用（兩邊必須指向同一處，否則這裡找不到匯出檔）。
+# 🔴 預設值必須是**相對路徑** db-data：db:export-to-sqlite 一律以 base_path() 解析 --output，
+# 傳絕對路徑會變成 <專案>/<絕對路徑>（2026-12-18 prod 試跑實際踩到：匯出檔落在
+# /home/ubuntu/cbdb_input/home/ubuntu/cbdb_input/db-data/，自檢找不到而中止）。
+# 只有測試（假的 php）會傳絕對路徑。CBDB_RELEASE_PUBLIC_DIR 也只給測試用。
+export OUTPUT_DIR="${OUTPUT_DIR:-db-data}"
+case "$OUTPUT_DIR" in
+    /*|[A-Za-z]:/*) WORK_DIR="$OUTPUT_DIR" ;;
+    *) WORK_DIR="${PROJECT_ROOT}/${OUTPUT_DIR}" ;;
+esac
 PUBLIC_DIR="${CBDB_RELEASE_PUBLIC_DIR:-${PROJECT_ROOT}/public}"
 HF_DATASET_REPO="cbdb/cbdb-sqlite"
 HF_STAGE_DIR=$(mktemp -d)

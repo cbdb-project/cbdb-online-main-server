@@ -170,10 +170,11 @@ class BuildSqliteLatestTest extends TestCase {
 
     #[Test]
     public function an_invalid_limit_fails_instead_of_meaning_unlimited(): void {
-        foreach (['abc', '-5', '1.5', '5 persons'] as $value) {
+        // true：env() 會把字面 true 轉成布林，(string) true === "1" 會變成「只留 1 人」。
+        foreach (['abc', '-5', '1.5', '5 persons', true, false] as $value) {
             config(['sqlite_release.latest_max_persons' => $value]);
 
-            $this->assertNotSame(0, $this->runCommand(), '不合法的上限必須失敗：' . $value);
+            $this->assertNotSame(0, $this->runCommand(), '不合法的上限必須失敗：' . var_export($value, true));
             $this->assertSame([], glob($this->outDir . '/*'));
         }
     }
@@ -212,6 +213,21 @@ class BuildSqliteLatestTest extends TestCase {
 
         $this->assertNotSame(0, $this->runCommand(['source' => $other, '--max-persons' => '3']));
         $this->assertSame([], glob($this->outDir . '/*'));
+    }
+
+    #[Test]
+    public function a_failure_after_the_copy_removes_the_partial_output(): void {
+        // BIOG_MAIN 數得出人數（會走到複製），但沒有 c_personid 欄，DELETE 會失敗。
+        $other = $this->dir . '/work/broken.sqlite3';
+        $pdo = new PDO('sqlite:' . $other);
+        $pdo->exec('CREATE TABLE "BIOG_MAIN" (person INTEGER)');
+        $pdo->exec('INSERT INTO BIOG_MAIN VALUES (1), (2), (3), (4)');
+        $pdo = null;
+        $sourceHash = hash_file('sha256', $other);
+
+        $this->assertNotSame(0, $this->runCommand(['source' => $other, '--max-persons' => '2']));
+        $this->assertSame([], glob($this->outDir . '/*'), '複製之後失敗也不得留下寫到一半的輸出');
+        $this->assertSame($sourceHash, hash_file('sha256', $other));
     }
 
     #[Test]

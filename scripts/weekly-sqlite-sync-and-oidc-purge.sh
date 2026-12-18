@@ -118,6 +118,13 @@ PUBLIC_DIR="${CBDB_RELEASE_PUBLIC_DIR:-${PROJECT_ROOT}/public}"
 HF_DATASET_REPO="cbdb/cbdb-sqlite"
 HF_STAGE_DIR=$(mktemp -d)
 
+# cleanup 會讀的變數一律先清空：沒清空的話，在它們被賦值之前就失敗時，cleanup 會去刪
+# 從環境繼承來的同名路徑（LATEST_DIR 是 rm -rf）。
+SQLITE_FILE=""
+ZIP_FILE=""
+META_FILE=""
+LATEST_DIR=""
+
 # 清理函數
 cleanup() {
     echo "清理暫存檔案..."
@@ -211,7 +218,8 @@ echo "[latest] 檢查 BIOG_MAIN 人數上限..."
 LATEST_DIR="${WORK_DIR}/latest_${DATE_SUFFIX}"
 rm -rf "$LATEST_DIR"
 mkdir -p "$LATEST_DIR"
-php artisan cbdb:build-sqlite-latest "$SQLITE_FILE" "$LATEST_DIR" --metadata="$META_FILE" --no-interaction
+# SQLITE_TMPDIR：VACUUM 的暫存資料庫放在同一個目錄（同一個檔案系統、隨 cleanup 一起刪），不落到 /tmp。
+SQLITE_TMPDIR="$LATEST_DIR" php artisan cbdb:build-sqlite-latest "$SQLITE_FILE" "$LATEST_DIR" --metadata="$META_FILE" --no-interaction
 
 LATEST_SQLITE="${LATEST_DIR}/$(basename "$SQLITE_FILE")"
 if [ -f "$LATEST_SQLITE" ]; then
@@ -221,6 +229,8 @@ if [ -f "$LATEST_SQLITE" ]; then
     LATEST_META="${LATEST_DIR}/$(basename "$META_FILE")"
     LATEST_ZIP="${LATEST_DIR}/latest.zip"
     zip -j -9 "$LATEST_ZIP" "$LATEST_SQLITE" "$LATEST_META" > /dev/null
+    # 壓完就刪裁減版 SQLite，別讓它佔著磁碟撐過上傳。
+    rm -f "$LATEST_SQLITE"
     LATEST_SIZE=$(ls -lh "$LATEST_ZIP" | awk '{print $5}')
     echo "latest 為裁減版，檔案大小: $LATEST_SIZE"
 else

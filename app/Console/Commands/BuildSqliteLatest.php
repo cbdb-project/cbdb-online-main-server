@@ -102,6 +102,10 @@ class BuildSqliteLatest extends Command {
             }
 
             $pdo = $this->open($target);
+            // 這是一次性的複本，失敗就整個刪掉：不需要 rollback journal。少了這行，DELETE 與 VACUUM
+            // 的 journal 會讓磁碟峰值再多出接近一整份資料庫（prod 磁碟一向吃緊）。
+            // VACUUM 的暫存資料庫位置由呼叫端的 SQLITE_TMPDIR 決定（週腳本指向輸出目錄）。
+            $pdo->exec('PRAGMA journal_mode = OFF');
             $pdo->beginTransaction();
             // 以數值排序（不依賴欄位親和性），用 rowid 定位：NOT IN 若遇到 NULL 的 c_personid 會整句不刪。
             $statement = $pdo->prepare(sprintf(
@@ -111,6 +115,8 @@ class BuildSqliteLatest extends Command {
             ));
             $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
             $statement->execute();
+            // 釋放 statement：它也握著連線，不放掉的話失敗時（Windows）刪不掉複本。
+            $statement = null;
             $pdo->commit();
             $pdo->exec('VACUUM');
 
@@ -137,6 +143,7 @@ class BuildSqliteLatest extends Command {
                 throw new \RuntimeException(sprintf('寫入 metadata 失敗: %s', $metadataTarget));
             }
         } catch (\Throwable $e) {
+            $statement = null;
             $pdo = null;
             @unlink($target);
             @unlink($metadataTarget);
@@ -172,6 +179,13 @@ class BuildSqliteLatest extends Command {
 
         if ($raw === null || (is_string($raw) && trim($raw) === '')) {
             return null;
+        }
+
+        // env() 會把 true／false 轉成布林；(string) true === "1" 會變成「只留 1 人」。
+        if (!is_string($raw) && !is_int($raw)) {
+            $this->error(sprintf('✗ %s 必須是非負整數（留空或 0＝不限制），收到: %s', $origin, var_export($raw, true)));
+
+            return false;
         }
 
         $value = trim((string) $raw);

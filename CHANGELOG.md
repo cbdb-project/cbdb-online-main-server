@@ -4,6 +4,14 @@
 
 ## 2026-12
 
+### 🏫 v2 API 開放社會機構類型與人物–機構關係角色代碼表的新增、修改與讀回
+- `SOCIAL_INSTITUTION_TYPES`（`social-institution-types`）與 `BIOG_INST_CODES`（`biog-inst-codes`）可經 `/api/v2/create`（僅 direct）新增、`/api/v2/mutate` 修改（direct／proposal）、`/api/v2/get` 讀回；刪除維持 403。代碼可明確指定（撞號 409），不給時 `max+1`。白名單：前者 `c_inst_type_py`、`c_inst_type_hz`（update 原本只有前者），後者 `c_bi_role_desc`、`c_bi_role_chn`、`c_notes`。
+- **新增時查重名**：新 config 鍵 `duplicate_label_fields`（`c_inst_type_hz`／`c_bi_role_chn`），既有列在異體字歸一後同名 → 409 `duplicate_of:<主鍵欄>=<代碼>`，在寫入交易內鎖表比對。只管 create。
+- **`c_inst_type_py` 由 Tier 1 改為 Tier 2**：實際存的是帶拼音括注的英文，不再靜默 v→ü；`c_bi_role_desc` 同樣登記為 Tier 2。
+- `/api/v2/get` 新增 `strict_keys`（這兩張表的主鍵只收整數或純數字字串）；`BIOG_INST_CODES` 登錄 `CompositePrimaryKey::SCHEMAS` 與 operations 還原的主鍵表。
+- 修正：同一個 `batch_mutate` 中先建類型、再建用該類型的社會機構，後者可能讀到舊的類型對照 memo 而判 invalid——聚合每次校驗前清 memo。
+- 計畫 `docs/SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md`；測試 `ApiV2MutateSocialInstTypesAndBiogInstCodesTest`、`CodeTableWriteConfigDriftTest`（新增 `duplicate_label_fields` 護欄）。資料本身不經 migration，由下游錄入代理經 API 寫入。
+
 ### ✂️ 每週 SQLite 釋出：latest 可設 BIOG_MAIN 人數上限，history 不動
 - 新增 `.env` 設定 `SQLITE_LATEST_MAX_PERSONS`（`config/sqlite_release.php`；留空或 0＝不限制，預設）。`BIOG_MAIN` 人數超過上限時，`latest.zip`／`latest.json`／`public/latest.zip` 改用裁減版：只保留 `c_personid` 最小的 N 人，**只刪 `BIOG_MAIN`**，其他表不動；`history/` 與 `metadata/` 仍是完整匯出。（目前完整匯出是 649,533 人。）
 - 新命令 `cbdb:build-sqlite-latest` 在複本上裁減後 `VACUUM`，並寫出 latest 專用 metadata（`sha256` 為裁減版的，另附 `biog_main_trimmed` 與 `full_release`）；裁減版上傳前同樣過產物自檢。上限設成非整數時整次釋出失敗，不會悄悄發出未裁減的 latest。**改了 `.env` 要重跑 `config:cache`。**

@@ -162,6 +162,11 @@ class CompositePrimaryKey {
         'SOCIAL_INSTITUTION_TYPES' => [
             'c_inst_type_code',
         ],
+        // 人物與社會機構關係角色。與 OperationsController::resourceKeyColumns() 及兩份 config 的
+        // key_columns 一致（docs/SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md D-7）。
+        'BIOG_INST_CODES' => [
+            'c_bi_role_code',
+        ],
         // 社會機構匯入（SocialInstituteImportService）寫入的兩張表——主鍵取自生產 DB 實際 PRIMARY KEY，
         // 欄位順序須與 recordOp() 傳入的 pk 一致，並與 OperationsController::resourceKeyColumns() 同步。
         'SOCIAL_INSTITUTION_CODES' => [

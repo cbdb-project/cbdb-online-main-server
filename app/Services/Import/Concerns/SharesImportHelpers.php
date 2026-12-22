@@ -47,7 +47,8 @@ trait SharesImportHelpers {
      *
      * per-instance memo：dynastyMap() 與 dynastyCodes() 各自呼叫本方法，而單一 v2 請求
      * 會同時用到兩者（驗證 + 白名單）⇒ 不 memo 就是每次一條 query、一次 build、
-     * 以及**重複的碰撞 warning**。同一請求內代碼表不會變，memo 安全。
+     * 以及**重複的碰撞 warning**。同一請求內代碼表可能會變（batch_mutate 可先新增代碼），
+     * 所以長命的呼叫端要在每次校驗開頭清 memo（見 SocialInstituteImportService::forgetLookupMemos()）。
      */
     protected function dynastyMapAndCodes(): array {
         if ($this->dynastyMapMemo !== null) {

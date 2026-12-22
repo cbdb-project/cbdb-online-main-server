@@ -464,14 +464,14 @@ CBDB 子資源表幾乎都是複合主鍵，且不使用 Eloquent 主鍵行為�
 | sources | **create／update 只接受 `sources`**；delete 另接受 source, biog_source_data | BIOG_SOURCE_DATA | ✔ | ✔ | ✔ |
 | merged-person | merged_person, merged_person_data, mergedperson | MERGED_PERSON_DATA | ✔ | ✘ | ✔ |
 | 可修改的代碼表（nianhao、office_codes、dynasties…） | 見〈代碼表與複合實體寫入〉 | 各代碼表 | ✘（501） | ✔ | ✘（501） |
-| 可新增的代碼表（text-codes、text-instance-data、char-variant-map、addr-codes、addr-belongs-data、admin-cat-codes、office-type-tree、entry-codes） | 逐操作不同，見〈代碼表與複合實體寫入〉 | TEXT_CODES、TEXT_INSTANCE_DATA、char_variant_map、ADDR_CODES、ADDR_BELONGS_DATA、ADMIN_CAT_CODES、OFFICE_TYPE_TREE、ENTRY_CODES | 僅 direct | ✔ | ✘（403，已停用） |
+| 可新增的代碼表（text-codes、text-instance-data、char-variant-map、addr-codes、addr-belongs-data、admin-cat-codes、office-type-tree、entry-codes、social-institution-types、biog-inst-codes） | 逐操作不同，見〈代碼表與複合實體寫入〉 | TEXT_CODES、TEXT_INSTANCE_DATA、char_variant_map、ADDR_CODES、ADDR_BELONGS_DATA、ADMIN_CAT_CODES、OFFICE_TYPE_TREE、ENTRY_CODES、SOCIAL_INSTITUTION_TYPES、BIOG_INST_CODES | 僅 direct | ✔ | ✘（403，已停用） |
 | entry-code-type-rel（入仕途徑↔類型關聯） | entry_code_type_rel, entrycodetyperel | ENTRY_CODE_TYPE_REL | 僅 direct | ✘（501） | **僅 direct**（唯一可刪除的代碼表） |
 | office、social-institution、text-entity（複合實體聚合） | 見〈代碼表與複合實體寫入〉 | 多表聚合 | ✔ | ✔ | ✔ |
 
 - 表中 `✔` 表示 `direct` 與 `proposal` 兩種模式都支援。
 - 人物主檔（basicinformation）的 `create` 與 `delete` **不支援 proposal**，會回 501 `mode: ["proposal_not_supported"]`；`update` 則兩種模式都支援。
 - 人物主檔的 `delete` 是**軟刪除**：把 `c_name_chn` 改為 `<待删除>`（UPDATE，不是真的 DELETE，也不觸發外鍵連鎖），並記一筆 `op_type=4` 的 operation。
-- 代碼表分兩組：**只能改**的一組（`config/code_table_mutations.php`，如 nianhao、office_codes、dynasties、choronym_codes、ganzhi_codes 等）送 `create`／`delete` 會回 501；**可新增**的一組是 `TEXT_CODES`、`TEXT_INSTANCE_DATA`、`char_variant_map`、`ADDR_CODES`、`ADDR_BELONGS_DATA`、`ADMIN_CAT_CODES`、`OFFICE_TYPE_TREE` 與 `ENTRY_CODES`（`config/code_table_writes.php`）。代碼表的 `delete` 原則上不開放——可新增的這八張表回 **403**（防止級聯刪除人物資料），其餘代碼表回 501。**唯一例外是純關聯表 `entry-code-type-rel`**：它可以 `create` 與 `delete`（都只支援 direct），不能 `update`（見 13.2a）。
+- 代碼表分兩組：**只能改**的一組（`config/code_table_mutations.php`，如 nianhao、office_codes、dynasties、choronym_codes、ganzhi_codes 等）送 `create`／`delete` 會回 501；**可新增**的一組是 `TEXT_CODES`、`TEXT_INSTANCE_DATA`、`char_variant_map`、`ADDR_CODES`、`ADDR_BELONGS_DATA`、`ADMIN_CAT_CODES`、`OFFICE_TYPE_TREE`、`ENTRY_CODES`、`SOCIAL_INSTITUTION_TYPES` 與 `BIOG_INST_CODES`（`config/code_table_writes.php`）。代碼表的 `delete` 原則上不開放——可新增的這十張表回 **403**（防止級聯刪除人物資料），其餘代碼表回 501。**唯一例外是純關聯表 `entry-code-type-rel`**：它可以 `create` 與 `delete`（都只支援 direct），不能 `update`（見 13.2a）。
 - 不支援的 `resource` / `mode` / `operation` 組合一律回 **501**：`{"ok":false,"message":"目前尚未支援此變更模式","errors":{"resource":"...","mode":"...","operation":"..."}}`。
 
 各資源的欄位白名單、必填規則與範例見〈各資源欄位參考〉。
@@ -583,6 +583,8 @@ CBDB 子資源表幾乎都是複合主鍵，且不使用 Eloquent 主鍵行為�
 | sources | source, biog_source_data | BIOG_SOURCE_DATA | c_personid, c_textid, c_pages |
 | nianhao | nian_hao | NIAN_HAO | c_nianhao_id |
 | entry-code-type-rel | entry_code_type_rel, entrycodetyperel | ENTRY_CODE_TYPE_REL | c_entry_code, c_entry_type |
+| social-institution-types | social_institution_types, socialinstitutiontypes | SOCIAL_INSTITUTION_TYPES | c_inst_type_code |
+| biog-inst-codes | biog_inst_codes, bioginstcodes | BIOG_INST_CODES | c_bi_role_code |
 
 **注 1：`possessions` 與 `postings` 的主鍵不含 `c_personid`，但 `person_id` 仍為必填，且後端會比對該列的 `c_personid` 是否相符。`nianhao` 不是人物資料（無人物欄），`person_id` 只需給任一非空值即可。**
 
@@ -591,6 +593,8 @@ CBDB 子資源表幾乎都是複合主鍵，且不使用 Eloquent 主鍵行為�
 **注 3：`merged-person` 可以寫入（create／delete），但本端點不支援讀取。**
 
 **注 4（`entry-code-type-rel`）：不是人物資料，`person_id` 給任一非空值即可（同 `nianhao`）。`c_entry_type` 必須以**字串**送出且與資料庫的值**完全相同**（`"08"`，不是 `8`、不是 `"8"`）：本端點送數字回 422 `target.pk.c_entry_type: ["string"]`（寫入端 create／delete 會把整數轉成字串再比對，見 13.2a）；`c_entry_code` 必須是整數或純數字字串，否則 422 `target.pk.c_entry_code: ["numeric"]`；大小寫或寫法不同回 404。兩欄給齊時回 200＋`result.row`（關聯存在）或 404（不存在），用來在新增／刪除後確認關聯狀態。要列出某類型之下的所有途徑，見舊版 `/api/entry_list?id=<類型代碼>`（以類型代碼**前綴**比對，`id=04` 會含 `0403` 等子類型）。**
+
+**注 5（`social-institution-types`、`biog-inst-codes`）：不是人物資料，`person_id` 仍必填、給任一非空值即可（建議 `0`）。主鍵必須是整數或整數字串（可帶負號，如 `"7"`、`"-7"`），否則 422 `target.pk.<欄名>: ["numeric"]`（`"7abc"`、`"7.0"` 都會被拒，不會被當成 7）。存在回 200＋`result.row`（整列），不存在回 404。用於 13.2 新增、13.1 修改之後讀回核對。**
 
 ### 輸入示例
 
@@ -1410,7 +1414,8 @@ Authorization: Bearer <token>
 | text_biblcat_codes | text_biblcat | TEXT_BIBLCAT_CODES | c_text_cat_code | c_text_cat_pinyin |
 | ganzhi_codes | ganzhi | GANZHI_CODES | c_ganzhi_code | c_ganzhi_py |
 | social_institution_name_codes | — | SOCIAL_INSTITUTION_NAME_CODES | c_inst_name_code | c_inst_name_py |
-| social_institution_types | — | SOCIAL_INSTITUTION_TYPES | c_inst_type_code | c_inst_type_py |
+| social_institution_types | social-institution-types, socialinstitutiontypes | SOCIAL_INSTITUTION_TYPES | c_inst_type_code | c_inst_type_py, c_inst_type_hz |
+| biog_inst_codes | biog-inst-codes, bioginstcodes | BIOG_INST_CODES | c_bi_role_code | c_bi_role_desc, c_bi_role_chn, c_notes |
 | admin_cat_codes | admin_cat, admin-cat-codes, admin-cat | ADMIN_CAT_CODES | c_admin_cat_code | c_admin_cat_py, c_admin_cat_hz, c_admin_cat_trans, c_notes |
 | addr_codes | addr-codes, addrcodes | ADDR_CODES | c_addr_id | c_name, c_name_chn, c_alt_names, c_firstyear, c_lastyear, c_admin_type, c_admin_cat_code, x_coord, y_coord, CHGIS_PT_ID, c_notes |
 | addr_belongs_data | addr-belongs-data, addr_belongs, addr-belongs | ADDR_BELONGS_DATA | c_addr_id, c_belongs_to, c_firstyear, c_lastyear | c_source, c_pages, c_notes |
@@ -1437,9 +1442,9 @@ Authorization: Bearer <token>
   - **整數欄也收「小數部分為 0 的浮點數」**（`1200.0` → `1200`）：不少 JSON 序列化器就是這樣送整數的。真的帶小數時回 422，不會靜默截斷。create 與 update 兩端一致。
   - **文字欄收到 JSON 數字時，只有 `create` 會轉成字串**（`"c_pages": 12` → `"12"`，等同資料庫原本的隱式轉型）；`update` 一律回 422。這是刻意的不對稱：create 在加上型別校驗之前完全沒有檢查，改判 422 會打斷既有客戶端；update 從第一天就要求字串。**要送 update 請自己加引號。**
   - **不可為 `null`**：資料庫 NOT NULL 的欄，訊息 `<欄名> 不可為空`。數值型的（`ADDR_CODES.c_admin_cat_code`、`char_variant_map.c_strict_excluded`）連空字串也拒絕，整個不送則吃資料庫預設值；文字型的（`TEXT_BIBLCAT_CODES.c_text_cat_pinyin`、`GANZHI_CODES.c_ganzhi_py`、`SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_py`、`char_variant_map.c_variant_char`／`c_reference_char`、`ENTRY_CODES.c_entry_desc`／`c_entry_desc_chn`）**照本文件建議帶 `Content-Type: application/json` 送空字串同樣回 422**：第四章所述的全域中間件會先把 `""` 轉成 `null`（只送空白的字串也一樣，先被修剪成 `""`；與上面「可為 null 的數值欄送空字串＝清空」是同一個機制），所以這些欄實務上**無法經 API 清空**。新增 `ENTRY_CODES` 時整個不送某個名稱欄，才會吃資料庫預設值 `''`；`char_variant_map` 的兩欄**沒有預設值**，新增時兩欄都必須給值。（本文件先前寫「允許送空字串」，與實際行為不符，已更正。不帶 JSON Content-Type 時中間件不處理 JSON body，`""` 會原樣抵達並被接受——那是未定義的用法，請勿依賴。）
-- 純拼音欄位在保存時會**靜默**把 `v` 正規化為 `ü`（`create` 與 `update` 兩端一致）（只轉「`l`／`n` 之後、且後面不接 `a`／`i`／`o`／`u`」的 `v`，例如 `lv`→`lü`、`nv`→`nü`）。可能含西文的混合欄不做這個轉換——注意這是**逐表逐欄**登記的，同一個欄名在不同表可能不同：`ETHNICITY_TRIBE_CODES.c_name` 與 `TEXT_CODES.c_title` 會轉，`ADDR_CODES.c_name`、`DYNASTIES.c_dynasty`、`CHORONYM_CODES.c_choronym_desc`、`ETHNICITY_TRIBE_CODES.c_romanized` 不轉。
+- 純拼音欄位在保存時會**靜默**把 `v` 正規化為 `ü`（`create` 與 `update` 兩端一致）（只轉「`l`／`n` 之後、且後面不接 `a`／`i`／`o`／`u`」的 `v`，例如 `lv`→`lü`、`nv`→`nü`）。可能含西文的混合欄不做這個轉換——注意這是**逐表逐欄**登記的，同一個欄名在不同表可能不同：`ETHNICITY_TRIBE_CODES.c_name` 與 `TEXT_CODES.c_title` 會轉，`ADDR_CODES.c_name`、`DYNASTIES.c_dynasty`、`CHORONYM_CODES.c_choronym_desc`、`ETHNICITY_TRIBE_CODES.c_romanized`、`SOCIAL_INSTITUTION_TYPES.c_inst_type_py`、`BIOG_INST_CODES.c_bi_role_desc` 不轉。（`c_inst_type_py` 在 2026-12 之前會轉；它實際存的是帶拼音括注的英文，已改為不轉。這兩欄屬「混合欄」：站內 `/codes` 編輯器遇到疑似 `lv`／`nv` 的字串會彈窗讓使用者決定，API 一律原樣保存。）
 - **`v→ü` 正規化發生在「有沒有變更」的判斷之前**：若庫內已是 `lü` 而你送 `lv`，兩者正規化後相同，會得到 422 `changes: no_effective_changes`。這不是 bug。
-- 改後的值與其他列的唯一鍵衝突 → 409 `changes: conflict`。
+- 改後的值與其他列的唯一鍵衝突 → 409 `changes: conflict`。`social_institution_types.c_inst_type_hz`／`biog_inst_codes.c_bi_role_chn` 沒有唯一鍵，update 改成與他列同名**不會**被擋（名稱查重只在 create，見 13.2）。
 - 外鍵欄指向不存在的列 → 422 `changes: ["foreign_key_violation"]`（`ADDR_CODES.c_admin_cat_code` → `ADMIN_CAT_CODES`、`ADDR_BELONGS_DATA.c_source` → `TEXT_CODES`）。NOT NULL 欄仍被寫成空 → 422 `changes: ["not_null_violation"]`（正常情況下會先被上面的欄位級規則擋在 `<欄名> 不可為空`）。
 - 其餘錯誤與人物子資源一致：白名單外欄位 422 `disallowed_fields`、`changes` 整包為空 422 `changes: empty`、有送但值相同 422 `changes: no_effective_changes`、找不到列 404。
 - 回應 `result` 含 `pk`／`updated_fields`／`operation_id`／`row`；proposal 的 payload 另含 `__key_columns` 與 `__proposal_meta`。
@@ -1449,7 +1454,7 @@ Authorization: Bearer <token>
 
 ### 13.2 可新增的代碼表（只支援 `create`、只支援 `direct`）
 
-目前開放新增的有八張表（另有 13.2a 的關聯表 `entry-code-type-rel`，可新增也可刪除）：
+目前開放新增的有十張表（另有 13.2a 的關聯表 `entry-code-type-rel`，可新增也可刪除）：
 
 > **`text-instance-data` 與 `text-entity` 聚合的關係**：聚合更新（13.4）會以「送來的版本集合」對賬整個文獻的 `TEXT_INSTANCE_DATA`——表單載入後才經本入口新增的版本列，會被下一次聚合更新視為「不在集合內」而刪除；反之聚合不會動本入口寫入的、聚合不認得的欄位（如 `c_print`）。同一文獻請擇一路徑維護版本列。create 回應的 `resource` 是 `text-instance-data`，update 回應是 `text_instance_data`（各表同一慣例）。
 
@@ -1465,10 +1470,12 @@ Authorization: Bearer <token>
 | admin-cat-codes | admin_cat_codes, admin-cat, admin_cat | ADMIN_CAT_CODES | c_admin_cat_code（可自動配發） | c_admin_cat_py, c_admin_cat_hz, c_admin_cat_trans, c_notes |
 | office-type-tree | office_type_tree, officetypetree | OFFICE_TYPE_TREE | c_office_type_node_id（**文本主鍵、必填、不配發**） | c_office_type_desc, c_office_type_desc_chn, c_parent_id |
 | entry-codes | entry_codes, entrycodes | ENTRY_CODES | c_entry_code（可自動配發；smallint） | c_entry_desc, c_entry_desc_chn |
+| social-institution-types | social_institution_types, socialinstitutiontypes | SOCIAL_INSTITUTION_TYPES | c_inst_type_code（可指定或自動配發；smallint） | c_inst_type_py, c_inst_type_hz |
+| biog-inst-codes | biog_inst_codes, bioginstcodes | BIOG_INST_CODES | c_bi_role_code（可指定或自動配發；smallint） | c_bi_role_desc, c_bi_role_chn, c_notes |
 
 - 主鍵可放在 `target.pk` 或 `changes`；**單一主鍵的表在兩處都沒給值時，由伺服器以 `max(主鍵)+1` 自動配發**。但 `target` 這個鍵本身仍必須存在——請送 `"target": {"pk": {}}`，完全省略會被控制器層 422 擋下。
 - **複合主鍵的表（`addr-belongs-data`、`text-instance-data`）沒有自動配發**：全部主鍵欄（前者四欄、後者三欄）一個都不能少，缺哪一欄就回 422 `target.pk.<欄名>: ["required"]`。
-- **`OFFICE_TYPE_TREE` 是本節八張表中唯一的文本主鍵表**（13.2a 的 `entry-code-type-rel` 另有文本主鍵欄 `c_entry_type`）：`c_office_type_node_id` 是零填補的階層路徑字串（`06`、`0601`、`060102`），請**原樣以字串送出**——它不會被轉成數字，前導零有意義（`'06'` 與 `'6'` 是不同的節點）。超過欄位長度回 422 `target.pk.<欄名>: ["max:255"]`；非字串／非整數回 `["string"]`。其餘表的主鍵仍是數值，適用下面兩條。
+- **`OFFICE_TYPE_TREE` 是本節十張表中唯一的文本主鍵表**（13.2a 的 `entry-code-type-rel` 另有文本主鍵欄 `c_entry_type`）：`c_office_type_node_id` 是零填補的階層路徑字串（`06`、`0601`、`060102`），請**原樣以字串送出**——它不會被轉成數字，前導零有意義（`'06'` 與 `'6'` 是不同的節點）。超過欄位長度回 422 `target.pk.<欄名>: ["max:255"]`；非字串／非整數回 `["string"]`。其餘表的主鍵仍是數值，適用下面兩條。
 - 主鍵值必須是整數（或可解析為整數的字串），否則 422 `target.pk.<欄名>: ["numeric"]`——不會靜默轉成 `0`；超出 PHP 整數精度的字串同樣回 `numeric`（`(int)` 會飽和成最大值而非報錯）。
 - 文本主鍵送非字串／非整數回 422 `target.pk.<欄名>: ["string"]`（`create` 與 `update` 兩端都是）。
 - 主鍵值也受**值域檢查**（依該欄實際型別），超出回 422 `target.pk.<欄名>: ["out_of_range:<min>..<max>"]`。非 strict sql_mode 下不擋的話，`ADDR_BELONGS_DATA.c_firstyear`（smallint）收到 40000 會被截斷成 32767——那一列就被建在**你沒有指定的主鍵**上，回應顯示 40000、實際存 32767，之後照回應的鍵去改或刪一律 404。
@@ -1484,9 +1491,15 @@ Authorization: Bearer <token>
 - 只支援 `mode=direct`；送 `mode=proposal` 會得到 **501**（找不到 handler），不是 403。注意這與 13.1 的 `update` 不對稱：**代碼表可以提案修改、但不能提案新增**，眾包帳號只能改不能增。
 - 回應：`result.pk`、`result.status: "created"`、`result.operation_id`、`result.row`；**表有稽核欄時**系統會蓋 `c_created_by`／`c_created_date`。多數代碼表（含 `ADMIN_CAT_CODES`）沒有那組欄位，此時不蓋——操作者與時間仍完整記在 `operations` 與 `audit_log`。
 - 可以放進 `batch_mutate` 一起送。
-- **本節八張表都沒有 `/api/v2/get` 定義**（目前可讀取的非人物資源只有 `nianhao` 與 13.2a 的關聯資源 `entry-code-type-rel`）：新增後要拿到伺服器配發的主鍵，直接看回應的 `result.pk` 與 `result.row`（整列都在裡面）。
-- **新增前請自行查重**：本節的表都沒有「同名就重用」的邏輯，也沒有 read 端點可查——`ADMIN_CAT_CODES.c_admin_cat_hz` 之類的名稱欄**沒有唯一鍵**（現庫本來就有同名的類別），送兩次就是兩列。批次匯入前請先用 `/codes` 或 Query Playground 把既有代碼查出來，否則 `ADDR_CODES.c_admin_cat_code` 會分散指向兩個同義類別。`ENTRY_CODES` 同理：`c_entry_desc_chn` 沒有唯一鍵，同名的入仕途徑送兩次就是兩個代碼，之後 `ENTRY_DATA.c_entry_code` 會分散指向兩者。
+- **本節的表除了 `social-institution-types` 與 `biog-inst-codes` 之外都沒有 `/api/v2/get` 定義**（可讀取的非人物資源是 `nianhao`、這兩張表與 13.2a 的 `entry-code-type-rel`，見〈讀取單列〉注 5）：新增後要拿到伺服器配發的主鍵，直接看回應的 `result.pk` 與 `result.row`（整列都在裡面）。
+- **新增前請自行查重**（`social-institution-types`／`biog-inst-codes` 例外，見下一條）：本節的表都沒有「同名就重用」的邏輯，也沒有 read 端點可查——`ADMIN_CAT_CODES.c_admin_cat_hz` 之類的名稱欄**沒有唯一鍵**（現庫本來就有同名的類別），送兩次就是兩列。批次匯入前請先用 `/codes` 或 Query Playground 把既有代碼查出來，否則 `ADDR_CODES.c_admin_cat_code` 會分散指向兩個同義類別。`ENTRY_CODES` 同理：`c_entry_desc_chn` 沒有唯一鍵，同名的入仕途徑送兩次就是兩個代碼，之後 `ENTRY_DATA.c_entry_code` 會分散指向兩者。
 - **`entry-codes`**：自動配發的代碼一律落在現有最大碼之後（`max(0, 現有最大碼)+1`）；CBDB 的入仕途徑碼習慣按類別分段，若要放進特定區段請在 `target.pk` 明確指定。別名刻意不含 `entry`／`entries`／`entry_data`——那些是人物子資源 `ENTRY_DATA`（人物的入仕記錄）。新代碼要掛到入仕類型上，接著用 13.2a 的 `entry-code-type-rel` 建立關聯。
+- **`social-institution-types`／`biog-inst-codes`**：
+  - **代碼可明確指定**（`target.pk.c_inst_type_code`／`c_bi_role_code`），照用；已存在 → 409 `target.pk: ["conflict"]`。不給時 `max(0, 現有最大碼)+1`。
+  - **新增時查重名**（只有這兩張表）：`SOCIAL_INSTITUTION_TYPES.c_inst_type_hz`、`BIOG_INST_CODES.c_bi_role_chn` 與既有列相同 → 409 `changes.<欄名>: ["duplicate_of:<主鍵>=<代碼>"]`（例如 `["duplicate_of:c_bi_role_code=3"]`），不寫入（指定的代碼已存在時先回上一條的 `target.pk: ["conflict"]`，不會走到名稱查重）。比對前兩側都經異體字歸一（既有「淸修院」與新送的「清修院」算同名），且整個欄值當成一個名稱比較（`山長/院長` 與 `院長/山長` 不同名）；名稱欄不送或為空不查。**只有 create 查重**：經 `/api/v2/mutate` 或提案把名稱改成與他列相同不會被擋；`c_inst_type_py`、`c_bi_role_desc`、`c_notes` 都不查重（但 `c_inst_type_py` 同樣被社會機構匯入當「類型標籤」比對，同一英文名對應兩個類型時，用該英文名查只會命中較小的代碼——請自行避免）。
+  - 名稱欄裡的分隔符（`c_bi_role_chn` 的「/」、`c_inst_type_hz` 的「、」）不受異體字落地替換影響，原樣保存。
+  - 新增的類型**立即**可在社會機構的類型下拉、`social-institution` 聚合（含同一個 `batch_mutate` 之內）與批次匯入中使用，伺服器端不需清快取或重啟。新增的角色在人物編輯器的角色下拉中，**已開著的頁面要重新整理**才看得到（瀏覽器端快取了清單）。
+  - 別名刻意避開人物子資源 `BIOG_INST_DATA`（`social_institutions`、`socialinstitution`、`social_institution`、`biog_inst_data`）與 13.4 的 `social-institution` 聚合。
 - **地名相關**：`ADDRESSES` 是由 `ADDR_CODES` + `ADDR_BELONGS_DATA` 派生的反正規化快取表，只由 `php artisan cbdb:regenerate-addresses-table` 重建。經本 API 新增的地名，在重建之前不會出現在依賴該快取的功能（官職地點自動填表、朝代同名地消歧、部分自然語言查詢）。批次匯入地名後請安排重建。
 - `TEXT_CODES` 的新增與修改是**兩份不同的定義**，別名清單不對稱：`create` 接受 `text-codes`／`text_codes`／`textcodes`，而 `update` **只接受 `text_codes`**（送 `text-codes` 做 update 會 501）。最保險是 create 用 `text-codes`、update 用 `text_codes`。
 
@@ -1514,7 +1527,7 @@ Authorization: Bearer <token>
 
 一般代碼表被大量人物資料以外鍵引用，刪一列可能影響數萬筆記錄且難以乾淨復原，因此刪除**已停用**（唯一例外見本節最後一點）：
 
-- 13.2 那八張可新增的表、且 `mode=direct` → **403**（`代碼表刪除已停用（防止級聯刪除人物資料）`）
+- 13.2 那十張可新增的表、且 `mode=direct` → **403**（`代碼表刪除已停用（防止級聯刪除人物資料）`）
 - 其他代碼表，或 `mode=proposal` → **501**（找不到對應 handler）
 - **唯一例外：`entry-code-type-rel`（13.2a）**。全庫沒有任何外鍵引用這張關聯表，刪一列不會影響其他資料，而掛錯的關聯必須能撤掉。這個前提有自動化護欄：日後若有 migration 宣告引用它的外鍵，測試會先擋下；不經 migration 的外鍵則由資料庫擋下，執行期回 409 `referenced`（不會靜默刪除）；其他資料庫錯誤依一般錯誤處理。
 

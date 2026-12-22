@@ -80,6 +80,20 @@ class SocialInstituteImportService implements EntityAggregateService {
     protected ?array $typeMapMemo = null;
 
     /**
+     * 清掉類型／朝代對照的 memo。
+     *
+     * memo 的前提是「同一請求內代碼表不會變」，而 `SOCIAL_INSTITUTION_TYPES` 自從可經
+     * `/api/v2/create` 新增後就不成立了：`MutationHandlerRegistry` 一次請求只建一組 handler，
+     * 同一個 `batch_mutate` 裡「建機構 → 建新類型 → 用新類型建機構」的第三項會讀到舊 memo、
+     * 被判 `type_code: invalid`。聚合每次校驗開頭呼叫本方法（SocialInstitutionAggregateDefinition::validate()），
+     * memo 仍在單次校驗內生效（typeMap()／typeCodes() 共用一次查詢）。
+     */
+    public function forgetLookupMemos(): void {
+        $this->typeMapMemo = null;
+        $this->dynastyMapMemo = null;
+    }
+
+    /**
      * 機構類型（中文名或拼音）→代碼對照。**鍵已做異體字歸一**（見 VariantLabelMap）。
      * 拼音鍵的歸一是恆等映射（對照表的鍵都是漢字），列入只是讓兩種鍵走同一條路。
      *

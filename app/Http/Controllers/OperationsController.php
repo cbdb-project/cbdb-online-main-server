@@ -1927,6 +1927,7 @@ class OperationsController extends Controller {
             'GANZHI_CODES' => ['c_ganzhi_code'],
             'SOCIAL_INSTITUTION_NAME_CODES' => ['c_inst_name_code'],
             'SOCIAL_INSTITUTION_TYPES' => ['c_inst_type_code'],
+            'BIOG_INST_CODES' => ['c_bi_role_code'],
             'SOCIAL_INSTITUTION_CODES' => ['c_inst_code','c_inst_name_code'],
             'SOCIAL_INSTITUTION_ADDR' => ['c_inst_addr_id','c_inst_addr_type_code','c_inst_code','c_inst_name_code','inst_xcoord','inst_ycoord'],
             // 機構別名：表無主鍵，這是聚合的邏輯列鍵（見 CompositePrimaryKey::SCHEMAS 同名項）。

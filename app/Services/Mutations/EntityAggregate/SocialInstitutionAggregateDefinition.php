@@ -47,6 +47,10 @@ class SocialInstitutionAggregateDefinition extends AbstractEntityAggregateDefini
     }
 
     public function validate(string $operation, array $changes): array {
+        // 類型代碼表可經 v2 新增：同一個 batch_mutate 前面的 item 剛建的類型要看得到
+        // （見 SocialInstituteImportService::forgetLookupMemos()）。
+        $this->instService->forgetLookupMemos();
+
         return $operation === 'create'
             ? $this->validateCreate($changes)
             : $this->validateSocialInstituteAggregate($changes, $this->instService);

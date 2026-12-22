@@ -382,6 +382,43 @@ class CodeTableWriteConfigDriftTest extends TestCase {
     }
 
     /**
+     * `duplicate_label_fields`（名稱查重）只能登記白名單內、且實際存在的文字欄：登記到白名單外的欄，
+     * handler 永遠拿不到那個值（`$row` 已經白名單化），查重靜默不生效；登記到數值欄則沒有意義。
+     * 另外它只在 create 端生效，登記在 code_table_mutations 也不會有任何作用。
+     */
+    #[Test]
+    public function duplicate_label_fields_are_writable_text_columns(): void {
+        $problems = [];
+        $checked = 0;
+
+        foreach (config('code_table_writes.tables', []) as $def) {
+            $table = $def['table'];
+            $types = Schema::hasTable($table) ? $this->columnTypes($table) : [];
+            foreach ((array) ($def['duplicate_label_fields'] ?? []) as $field) {
+                $checked++;
+                if (!in_array($field, (array) ($def['allowed_fields'] ?? []), true)) {
+                    $problems[] = "{$table}.{$field}：登記在 duplicate_label_fields，但不在 allowed_fields（查重不會生效）";
+                }
+                $type = $types[strtolower($field)] ?? null;
+                if ($type === null) {
+                    $problems[] = "{$table}.{$field}：不存在於 migration schema";
+                } elseif ($this->isNumericType($type)) {
+                    $problems[] = "{$table}.{$field}：是數值欄（{$type}），名稱查重只適用文字欄";
+                }
+            }
+        }
+
+        foreach (config('code_table_mutations.tables', []) as $def) {
+            if (!empty($def['duplicate_label_fields'])) {
+                $problems[] = ($def['table'] ?? '?') . '：code_table_mutations 不支援 duplicate_label_fields（只有 create 端查重）';
+            }
+        }
+
+        $this->assertGreaterThan(0, $checked, '沒有任何 duplicate_label_fields 登記——掃描邏輯壞了');
+        $this->assertSame([], $problems, implode("\n", $problems));
+    }
+
+    /**
      * 代碼表刪除預設停用，理由是「碼表被人物資料以外鍵引用」。`allow_delete: true` 只給
      * **全庫沒有任何外鍵引用它**的表——這裡用 migration schema 的實際外鍵把那個前提鎖住：
      * 哪天有人建了一張引用它的表，這條會紅，而不是讓刪除 API 開始撞 1451（或在沒有外鍵的

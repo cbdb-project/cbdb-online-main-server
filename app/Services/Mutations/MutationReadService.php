@@ -119,6 +119,26 @@ class MutationReadService {
             // general_ci 下 `'XA' = 'xa'` 為真——不擋的話 get 回 200、delete 卻回 404。
             'text_key_columns' => ['c_entry_type'],
         ],
+        // 社會機構類型、人物與社會機構關係角色（docs/SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md D-8）：
+        // 供 v2 create／update 之後讀回核對。別名與兩份代碼表 config 一致。
+        // strict_keys：數值主鍵只收整數或純數字字串——否則 MariaDB 會把 '7abc' 當 7 比較，
+        // 回一列呼叫端沒指名的記錄。
+        [
+            'resource' => 'social-institution-types',
+            'table' => 'SOCIAL_INSTITUTION_TYPES',
+            'key_columns' => ['c_inst_type_code'],
+            'person_id_column' => null,
+            'aliases' => ['social-institution-types', 'social_institution_types', 'socialinstitutiontypes'],
+            'strict_keys' => true,
+        ],
+        [
+            'resource' => 'biog-inst-codes',
+            'table' => 'BIOG_INST_CODES',
+            'key_columns' => ['c_bi_role_code'],
+            'person_id_column' => null,
+            'aliases' => ['biog-inst-codes', 'biog_inst_codes', 'bioginstcodes'],
+            'strict_keys' => true,
+        ],
     ];
 
     /**

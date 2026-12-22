@@ -10,6 +10,7 @@ use App\Support\CodeTableFieldValidator;
 use App\Support\CompositePrimaryKey;
 use App\Support\PinyinUmlaut;
 use App\Support\SelfReferencingTreeGuard;
+use App\Support\VariantLabelMap;
 use App\Support\VariantReplaceScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -359,8 +360,19 @@ class CodeTableCreateHandler extends AbstractMutationHandler {
         }
 
 
+        $duplicateLabelFields = (array) ($def['duplicate_label_fields'] ?? []);
+
         try {
-            DB::transaction(function () use (&$operation, &$insertedArray, $table, $keyColumns, $explicitPk, $autoAssign, $row, $personId, $operationId, $comment, $treeParentColumn) {
+            DB::transaction(function () use (&$operation, &$insertedArray, $table, $keyColumns, $explicitPk, $autoAssign, $row, $personId, $operationId, $comment, $treeParentColumn, $duplicateLabelFields) {
+                // 名稱查重（config duplicate_label_fields）：排在配號與 INSERT 之前、同一個交易內。
+                // $row 已經過落地替換，比的是落庫值（AGENTS §1.3）。
+                foreach ($duplicateLabelFields as $labelColumn) {
+                    $existingPk = $this->findDuplicateLabel($table, $keyColumns, $labelColumn, $row[$labelColumn] ?? null);
+                    if ($existingPk !== null) {
+                        throw new DuplicateCodeLabelException($labelColumn, $existingPk);
+                    }
+                }
+
                 if (!empty($explicitPk)) {
                     $pk = $explicitPk;
                 } else {
@@ -425,6 +437,13 @@ class CodeTableCreateHandler extends AbstractMutationHandler {
                     $operation ? (string) $operation->id : null
                 );
             });
+        } catch (DuplicateCodeLabelException $e) {
+            // 落地替換之後才走得到，所以要掛通知（使用者送「淸」被擋下時要知道比對的是「清」）。
+            return $this->withWriteNotices($this->errorResponse(
+                $e->getMessage() . '，未新增',
+                409,
+                ['changes.' . $e->column => ['duplicate_of:' . http_build_query($e->existingPk)]]
+            ));
         } catch (TreeCycleException $e) {
             // 交易內的鎖定複查擋下的競態；與上面那次同樣回 422 tree_cycle。
             return $this->withWriteNotices($this->errorResponse($e->getMessage(), 422, ['changes' => ['tree_cycle']]));
@@ -534,6 +553,50 @@ class CodeTableCreateHandler extends AbstractMutationHandler {
         }
 
         return $missing;
+    }
+
+    /**
+     * 名稱查重：既有列中第一筆「異體字歸一後與 $value 相同」的主鍵；沒有則 null。
+     *
+     * **兩側都歸一**（AGENTS §1.3「兩形並存」）：D6 不回溯校正，既有列可能存變體形「淸」，
+     * 而本次落庫值已是參考形「清」——只做 SQL 精確比對會漏掉，鑄出同義兩列。歸一函式用
+     * `VariantLabelMap::normalizeLabel()`，與社會機構匯入的「類型標籤→代碼」對照同一個：
+     * 查重放行的值，在對照表裡就不會與既有列碰撞。
+     *
+     * 全表讀取並 `lockForUpdate()`：只給小字典表用（見 config 註解）。必須在交易內呼叫——
+     * InnoDB 對全表掃描加 next-key lock，並發的同名新增會在這裡排隊，不留 TOCTOU。
+     * 比對在 PHP 端做嚴格相等（general_ci 不分大小寫／PAD SPACE，不能交給 SQL）。
+     *
+     * @param array<int,string> $keyColumns
+     * @return array<string,mixed>|null
+     */
+    protected function findDuplicateLabel(string $table, array $keyColumns, string $column, mixed $value): ?array {
+        if (!is_string($value)) {
+            return null;
+        }
+        $normalized = VariantLabelMap::normalizeLabel($value, $table, $column);
+        if ($normalized === '') {
+            return null;
+        }
+
+        $candidates = DB::table($table)
+            ->whereNotNull($column)
+            ->orderBy($keyColumns[0])
+            ->lockForUpdate()
+            ->get(array_merge($keyColumns, [$column]));
+
+        foreach ($candidates as $candidate) {
+            if (VariantLabelMap::normalizeLabel((string) $candidate->{$column}, $table, $column) === $normalized) {
+                $pk = [];
+                foreach ($keyColumns as $keyColumn) {
+                    $pk[$keyColumn] = $candidate->{$keyColumn};
+                }
+
+                return $pk;
+            }
+        }
+
+        return null;
     }
 
     /**

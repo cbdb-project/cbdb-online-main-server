@@ -22,6 +22,10 @@
  *   比資料庫外鍵兜底（不指名欄位的 foreign_key_violation）明確。文本欄要求與被參照列的實際值
  *   **精確相等**——general_ci 不分大小寫／PAD SPACE，`'XA'` 等於 `'xa'`、外鍵也放行。
  *   只能指向 key_columns 或 allowed_fields（CodeTableWriteConfigDriftTest 把關）。
+ * - duplicate_label_fields（可選）：名稱欄查重。create 時若既有列該欄在**異體字歸一後**與本次
+ *   落庫值相同，回 409 `changes.<欄>: ["duplicate_of:<主鍵查詢字串>"]`、不寫入。給「沒有唯一鍵、
+ *   但同名兩列就是資料錯誤」的字典表用。交易內鎖全表比對（**只適合小字典表**，幾十到幾百列）。
+ *   空值不查；只管 create（update 改名不查重）。必須是 allowed_fields 的子集（Drift 測試把關）。
  * - allow_delete（可選，預設 false）：是否開放 /api/v2/delete。**代碼表刪除預設全面停用**
  *   （多被人物資料以外鍵引用）；只有確認「全庫沒有任何外鍵引用本表」的純關聯表才可設 true，
  *   並要補上鎖住那個前提的護欄測試。
@@ -218,6 +222,35 @@ return [
             // CodeTableWriteConfigDriftTest::tables_open_for_delete_are_not_referenced_by_any_foreign_key() 鎖住），刪一列不會牽動任何其他列，
             // 而掛錯的關聯必須能撤掉。其他代碼表的刪除維持 403。
             'allow_delete' => true,
+        ],
+        // 社會機構類型（docs/SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md）。扁平字典，
+        // 被 SOCIAL_INSTITUTION_CODES.c_inst_type_code 以外鍵引用，刪除仍停用。
+        // 別名刻意避開 social-institution（實體聚合）與人物子資源 BIOG_INST_DATA 的
+        // social_institutions／socialinstitution／social_institution／biog_inst_data。
+        // 主鍵 smallint：項目組會明確指定代碼；未給時 max+1。無稽核欄、刻意不補。
+        'SOCIAL_INSTITUTION_TYPES' => [
+            'resource' => 'social-institution-types',
+            'aliases' => ['social-institution-types', 'social_institution_types', 'socialinstitutiontypes'],
+            'table' => 'SOCIAL_INSTITUTION_TYPES',
+            'display_name' => '社會機構類型',
+            'key_columns' => ['c_inst_type_code'],
+            'auto_assign_id' => true,
+            'allowed_fields' => ['c_inst_type_py', 'c_inst_type_hz'],
+            // 名稱欄沒有唯一鍵；它同時是社會機構匯入「類型標籤→代碼」的精確比對鍵
+            // （VariantLabelMap），同名兩列會在對照表裡碰撞、後建的那個代碼永遠對不到。
+            'duplicate_label_fields' => ['c_inst_type_hz'],
+        ],
+        // 人物與社會機構關係角色（同上計畫）。被 BIOG_INST_DATA.c_bi_role_code 以外鍵引用，
+        // 刪除仍停用。別名避開的對象同上。c_bi_role_chn 可用「/」分多個詞，整串是一個值。
+        'BIOG_INST_CODES' => [
+            'resource' => 'biog-inst-codes',
+            'aliases' => ['biog-inst-codes', 'biog_inst_codes', 'bioginstcodes'],
+            'table' => 'BIOG_INST_CODES',
+            'display_name' => '人物與社會機構關係角色',
+            'key_columns' => ['c_bi_role_code'],
+            'auto_assign_id' => true,
+            'allowed_fields' => ['c_bi_role_desc', 'c_bi_role_chn', 'c_notes'],
+            'duplicate_label_fields' => ['c_bi_role_chn'],
         ],
     ],
 ];

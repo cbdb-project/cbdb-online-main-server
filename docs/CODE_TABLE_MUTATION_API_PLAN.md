@@ -26,7 +26,7 @@
     | 表.欄 | Tier | 依據 |
     |---|---|---|
     | `OFFICE_CODES.c_office_pinyin`、`c_office_pinyin_alt` | Tier 1 | Hongsu：明確拼音（`_alt`＝別名拼音，非另種羅馬化） |
-    | `NIAN_HAO.c_nianhao_pin`、`GANZHI_CODES.c_ganzhi_py`、`TEXT_BIBLCAT_CODES.c_text_cat_pinyin`、`SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_py`、`SOCIAL_INSTITUTION_TYPES.c_inst_type_py`、`ADMIN_CAT_CODES.c_admin_cat_py` | Tier 1 | 純拼音欄（`_py`／`_pinyin`） |
+    | `NIAN_HAO.c_nianhao_pin`、`GANZHI_CODES.c_ganzhi_py`、`TEXT_BIBLCAT_CODES.c_text_cat_pinyin`、`SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_py`、`ADMIN_CAT_CODES.c_admin_cat_py` | Tier 1 | 純拼音欄（`_py`／`_pinyin`）。`SOCIAL_INSTITUTION_TYPES.c_inst_type_py` 原列於此，2026-12 改 Tier 2（實為帶拼音括注的英文，見 SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md D-4） |
     | `ETHNICITY_TRIBE_CODES.c_name` | Tier 1 | Hongsu：是拼音；§D-5 實測 498 列、11 個 v 全為真拼音、0 西文 |
     | `TEXT_CODES.c_title`、`TEXT_INSTANCE_DATA.c_instance_title` | Tier 1 | 羅馬化書名（批載器 `buildPinyin` 已用 `PinyinUmlaut`）；`c_instance_title` 比照 `c_title`（同性質，未逐一實測、Phase B 起步時抽驗） |
     | **`ADDR_CODES.c_name`** | **Tier 2** | 混英文地名+拼音（實測：`Lvchuan→Lüchuan` 等命中正確、`Soviet Far East`／`Vietnam` 規則不動）；Hongsu：手動錄入用 altname 提示 |

@@ -162,14 +162,31 @@ return [
             'not_null_fields' => ['c_inst_name_py'],
         ],
         [
+            // 可經 /api/v2/create 新增（config/code_table_writes.php），白名單與別名兩端一致
+            // （docs/SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md）。resource 維持既有的
+            // social_institution_types，不打斷既有提案 meta。
             'resource' => 'social_institution_types',
             'table' => 'SOCIAL_INSTITUTION_TYPES',
-            'aliases' => ['social_institution_types'],
+            'aliases' => ['social_institution_types', 'social-institution-types', 'socialinstitutiontypes'],
             'display_name' => '社會機構類型',
             'key_columns' => ['c_inst_type_code'],
-            'allowed_fields' => ['c_inst_type_py'],
-            'tier1_fields' => ['c_inst_type_py'],
-            'tier2_fields' => [],
+            'allowed_fields' => ['c_inst_type_py', 'c_inst_type_hz'],
+            // c_inst_type_py 實際存的是英文（帶拼音括注），不是純拼音：原本列在 Tier 1 會讓
+            // 英文詞被靜默 v→ü。改列 Tier 2（混合欄，後端不轉、/codes 編輯器彈窗）。
+            'tier1_fields' => [],
+            'tier2_fields' => ['c_inst_type_py'],
+        ],
+        [
+            // 人物與社會機構關係角色（同上計畫）。可經 /api/v2/create 新增，update 收同一組欄位。
+            'resource' => 'biog_inst_codes',
+            'table' => 'BIOG_INST_CODES',
+            'aliases' => ['biog_inst_codes', 'biog-inst-codes', 'bioginstcodes'],
+            'display_name' => '人物與社會機構關係角色',
+            'key_columns' => ['c_bi_role_code'],
+            'allowed_fields' => ['c_bi_role_desc', 'c_bi_role_chn', 'c_notes'],
+            // c_bi_role_desc 是英文（帶拼音括注）→ Tier 2 混合欄；中文名與註記不是拼音欄。
+            'tier1_fields' => [],
+            'tier2_fields' => ['c_bi_role_desc'],
         ],
         [
             'resource' => 'admin_cat_codes',

@@ -26,7 +26,7 @@
     | table.column | Tier | Basis |
     |---|---|---|
     | `OFFICE_CODES.c_office_pinyin`, `c_office_pinyin_alt` | Tier 1 | Hongsu: definitely pinyin (`_alt` = the alt-name's pinyin, not another romanization) |
-    | `NIAN_HAO.c_nianhao_pin`, `GANZHI_CODES.c_ganzhi_py`, `TEXT_BIBLCAT_CODES.c_text_cat_pinyin`, `SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_py`, `SOCIAL_INSTITUTION_TYPES.c_inst_type_py`, `ADMIN_CAT_CODES.c_admin_cat_py` | Tier 1 | pure pinyin columns (`_py`/`_pinyin`) |
+    | `NIAN_HAO.c_nianhao_pin`, `GANZHI_CODES.c_ganzhi_py`, `TEXT_BIBLCAT_CODES.c_text_cat_pinyin`, `SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_py`, `ADMIN_CAT_CODES.c_admin_cat_py` | Tier 1 | pure pinyin columns (`_py`/`_pinyin`). `SOCIAL_INSTITUTION_TYPES.c_inst_type_py` was listed here until 2026-12; it is now Tier 2 (it actually holds English with pinyin annotations; see SOCIAL_INST_TYPES_BIOG_INST_CODES_V2_WRITE_PLAN.md D-4) |
     | `ETHNICITY_TRIBE_CODES.c_name` | Tier 1 | Hongsu: is pinyin; §D-5 verified 498 rows, 11 v all genuine pinyin, 0 Western |
     | `TEXT_CODES.c_title`, `TEXT_INSTANCE_DATA.c_instance_title` | Tier 1 | romanized titles (batch loader `buildPinyin` already uses `PinyinUmlaut`); `c_instance_title` follows `c_title` (same nature; not individually scanned — spot-check at Phase B start) |
     | **`ADDR_CODES.c_name`** | **Tier 2** | mixes English place names + pinyin (verified: `Lvchuan→Lüchuan` etc. correct; `Soviet Far East`/`Vietnam` untouched by the rule); Hongsu: use altname-style prompt on manual input |

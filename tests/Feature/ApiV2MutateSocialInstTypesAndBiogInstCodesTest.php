@@ -476,6 +476,27 @@ class ApiV2MutateSocialInstTypesAndBiogInstCodesTest extends TestCase {
     }
 
     #[Test]
+    public function institution_type_english_label_is_also_deduplicated(): void {
+        // c_inst_type_py 同樣是社會機構匯入的「類型標籤」：同一英文名對應兩個類型時，
+        // 用它查只會命中較小的代碼（VariantLabelMap 取最小），所以新增時一併查重。
+        $this->actingAs($this->makeUser());
+        DB::table('SOCIAL_INSTITUTION_TYPES')->insert(['c_inst_type_code' => 1, 'c_inst_type_hz' => '書院', 'c_inst_type_py' => 'academy (shuyuan)']);
+
+        $this->create('social-institution-types', ['c_inst_type_code' => 7], ['c_inst_type_hz' => '精舍', 'c_inst_type_py' => 'academy (shuyuan)'])
+            ->assertStatus(409)
+            ->assertJsonPath('errors', ['changes.c_inst_type_py' => ['duplicate_of:c_inst_type_code=1']]);
+        $this->assertSame(1, DB::table('SOCIAL_INSTITUTION_TYPES')->count());
+
+        // 兩欄都撞時只回報 c_inst_type_hz（API.md 承諾的順序）。
+        $this->create('social-institution-types', ['c_inst_type_code' => 7], ['c_inst_type_hz' => '書院', 'c_inst_type_py' => 'academy (shuyuan)'])
+            ->assertStatus(409)
+            ->assertJsonPath('errors', ['changes.c_inst_type_hz' => ['duplicate_of:c_inst_type_code=1']]);
+
+        $this->create('social-institution-types', ['c_inst_type_code' => 7], ['c_inst_type_hz' => '精舍', 'c_inst_type_py' => 'abode (jingshe)'])
+            ->assertOk();
+    }
+
+    #[Test]
     public function duplicate_check_only_applies_to_the_registered_label_column(): void {
         // 英文描述與註記不查重：同一英譯對應兩個不同中文角色是合法的。
         $this->actingAs($this->makeUser());

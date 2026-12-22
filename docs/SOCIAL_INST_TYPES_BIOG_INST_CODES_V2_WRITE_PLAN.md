@@ -40,11 +40,11 @@
   - 不得與人物子資源 `BIOG_INST_DATA`（`social_institutions`／`socialinstitution`／`social_institution`／
     `biog_inst_data`）或實體聚合 `social-institution` 撞名；測試逐一斷言。
 - **D-6 名稱查重（create 限定）**：config 新增可選鍵 `duplicate_label_fields`
-  （`SOCIAL_INSTITUTION_TYPES` → `c_inst_type_hz`；`BIOG_INST_CODES` → `c_bi_role_chn`）。
+  （`SOCIAL_INSTITUTION_TYPES` → `c_inst_type_hz`、`c_inst_type_py`——兩欄都是社會機構匯入的類型標籤鍵，PR #1411 Sourcery review 後補上 py；`BIOG_INST_CODES` → `c_bi_role_chn`）。
   create 時若既有列在**異體字歸一後**與本次落庫值相同 → 409
   `changes.<欄>: ["duplicate_of:<主鍵查詢字串>"]`，不寫入。
   - 比對用 `VariantLabelMap::normalizeLabel()` 歸一**兩側**（AGENTS §1.3「兩形並存」）——與
-    `SocialInstituteImportService` 的「標籤→代碼」對照用同一個歸一，查重通過的列就不會在對照表裡碰撞。
+    `SocialInstituteImportService` 的「標籤→代碼」對照用同一個歸一，查重通過的列在同一欄的對照表裡就不會碰撞。
   - 在交易內以 `lockForUpdate()` 讀全表比對（兩張表都是幾十列的字典），與 INSERT 同一交易，
     InnoDB 的 next-key lock 讓並發的同名新增序列化，不留 TOCTOU。
   - 空值／空白不查重（可為 NULL 的欄）。

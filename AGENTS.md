@@ -102,7 +102,7 @@
   `operations.resource_id`／`audit_log.row_pk` 的組裝**。否則會出現「查重用替換前的值、
   落庫用替換後的值」，或稽核鏈指向一個不存在的鍵。
   已知的文本型 PK 成員：`ALTNAME_DATA.c_alt_name_chn`、`ASSOC_DATA.c_text_title`、
-  `BIOG_SOURCE_DATA.c_pages`；已知去重鍵：`SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_hz`、`SOCIAL_INSTITUTION_TYPES.c_inst_type_hz`、`BIOG_INST_CODES.c_bi_role_chn`（後兩者經 `code_table_writes` 的 `duplicate_label_fields`）；
+  `BIOG_SOURCE_DATA.c_pages`；已知去重鍵：`SOCIAL_INSTITUTION_NAME_CODES.c_inst_name_hz`、`SOCIAL_INSTITUTION_TYPES.c_inst_type_hz`／`_py`、`BIOG_INST_CODES.c_bi_role_chn`（後兩者經 `code_table_writes` 的 `duplicate_label_fields`）；
   已知標籤→代碼鍵：`DYNASTIES.c_dynasty_chn`、`SOCIAL_INSTITUTION_TYPES.c_inst_type_hz`／`_py`、
   `NIAN_HAO.c_nianhao_chn`；已知由中文派生：`OFFICE_CODES`／`TEXT_CODES`／機構名的拼音欄。
 - **精確比對必須處理「兩形並存」**：既有列在 D6 之下保留變體形、新列是參考形，所以查重／

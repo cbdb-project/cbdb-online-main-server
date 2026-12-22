@@ -236,9 +236,10 @@ return [
             'key_columns' => ['c_inst_type_code'],
             'auto_assign_id' => true,
             'allowed_fields' => ['c_inst_type_py', 'c_inst_type_hz'],
-            // 名稱欄沒有唯一鍵；它同時是社會機構匯入「類型標籤→代碼」的精確比對鍵
-            // （VariantLabelMap），同名兩列會在對照表裡碰撞、後建的那個代碼永遠對不到。
-            'duplicate_label_fields' => ['c_inst_type_hz'],
+            // 名稱欄沒有唯一鍵；兩欄**都**是社會機構匯入「類型標籤→代碼」的精確比對鍵
+            // （SocialInstituteImportService::typeMapAndCodes() 以 hz 與 py 建 VariantLabelMap），
+            // 同名兩列會在對照表裡碰撞、後建的那個代碼永遠對不到，所以兩欄都查。
+            'duplicate_label_fields' => ['c_inst_type_hz', 'c_inst_type_py'],
         ],
         // 人物與社會機構關係角色（同上計畫）。被 BIOG_INST_DATA.c_bi_role_code 以外鍵引用，
         // 刪除仍停用。別名避開的對象同上。c_bi_role_chn 可用「/」分多個詞，整串是一個值。
